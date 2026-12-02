@@ -30,14 +30,6 @@ export function fechaLarga(iso) {
   return texto.charAt(0).toUpperCase() + texto.slice(1)
 }
 
-// "2027-03-05" -> "5 mar"
-export function fechaCorta(iso) {
-  if (!iso) return ''
-  const [, m, d] = String(iso).split('-').map(Number)
-  if (!m || !d) return iso
-  return `${d} ${MESES[m - 1].slice(0, 3)}`
-}
-
 // Fecha de hoy en formato ISO, en hora local (no UTC)
 export function hoyIso() {
   const f = new Date()

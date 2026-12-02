@@ -198,28 +198,9 @@ export function instantaneaProcesion(p) {
   }
 }
 
-export function instantaneaEnsayo(e) {
-  const alias = seudonimos()
-  const info = infoWeb(e)
-
-  return {
-    id: e.id,
-    clase: 'ensayo',
-    tipo: 'ensayo',
-    nombre: 'Ensayo',
-    fecha_iso: e.fecha_iso || '',
-    info: {
-      citacion_hora: textoLimpio(e.hora),
-      citacion_lugar: textoLimpio(e.lugar),
-      tener_en_cuenta: textoLimpio(e.notas),
-      avisos: (info.avisos || []).map(textoLimpio).filter(Boolean),
-    },
-    cuadrante: limpiarCuadrante(e.cuadrante, alias),
-  }
-}
-
-// Orden en la web: Miercoles, Viernes, extraordinarias, ensayos por fecha
-const PESO_TIPO = { miercoles: 0, viernes: 1, extraordinaria: 2, ensayo: 3 }
+// Orden en la web: Miercoles, Viernes y extraordinarias por fecha.
+// Los ensayos no se publican.
+const PESO_TIPO = { miercoles: 0, viernes: 1, extraordinaria: 2 }
 
 export function ordenarPublicaciones(lista) {
   return [...lista].sort((a, b) =>
@@ -228,13 +209,10 @@ export function ordenarPublicaciones(lista) {
   )
 }
 
-export function construirPortal({ procesiones = [], ensayos = [] }) {
+export function construirPortal({ procesiones = [] }) {
   return {
     version: 1,
-    publicaciones: ordenarPublicaciones([
-      ...procesiones.map(instantaneaProcesion),
-      ...ensayos.map(instantaneaEnsayo),
-    ]),
+    publicaciones: ordenarPublicaciones(procesiones.map(instantaneaProcesion)),
   }
 }
 
@@ -265,11 +243,6 @@ export const MARCAS = {
     nombre: 'Trono y cruz',
     descripcion: 'Carga en el trono y también en la cruz guía.',
   },
-  repite: {
-    id: 'repite',
-    nombre: 'Repite turno',
-    descripcion: 'Sale en más de un turno del ensayo.',
-  },
 }
 
 function turnosDe(cuadrante) {
@@ -287,13 +260,6 @@ function turnosDe(cuadrante) {
 export function marcasDe(pub) {
   const salida = {}
   if (!pub) return salida
-
-  if (pub.clase === 'ensayo') {
-    Object.entries(turnosDe(pub.cuadrante)).forEach(([id, t]) => {
-      if (t.size > 1) salida[id] = 'repite'
-    })
-    return salida
-  }
 
   const trono = turnosDe(pub.cuadrante_trono)
   const cruz = turnosDe(pub.cuadrante_cruz)

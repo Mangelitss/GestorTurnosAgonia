@@ -3,10 +3,10 @@
 //
 //  Tramo a tramo: cuando carga, con que turno y que pieza, y
 //  cuando descansa con que cometido. Debajo, su sitio exacto en
-//  la vara y el cuadrante entero de su turno.
+//  la vara y, a la vista, su turno completo.
 // =============================================================
 
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import {
   ordenProcesional, resumenOrden, cargaPorCostalero, describirPosicion,
 } from '@nucleo/conflictos'
@@ -15,8 +15,6 @@ import CuadranteTurno from './CuadranteTurno'
 import { Revelar, Rotulo } from './ui'
 
 export default function FichaCostalero({ procesion, persona, marcas = {}, onCambiar }) {
-  const [verCuadrante, setVerCuadrante] = useState(false)
-
   const { orden, resumen, puestos, nota } = useMemo(() => {
     const orden = ordenProcesional(procesion, persona.id)
     const cargas = cargaPorCostalero(procesion)[persona.id] || []
@@ -100,37 +98,27 @@ export default function FichaCostalero({ procesion, persona, marcas = {}, onCamb
         </ol>
       </div>
 
-      {/* ---- Su turno al completo ---- */}
+      {/* ---- Su turno al completo, a la vista ---- */}
       {puestos.length > 0 && (
         <div>
-          <Rotulo>Con quién vas</Rotulo>
-
-          {!verCuadrante ? (
-            <button onClick={() => setVerCuadrante(true)} className="btn-linea w-full">
-              Ver {puestos.length > 1 ? 'mis turnos' : 'mi turno'}
-            </button>
-          ) : (
-            <div className="space-y-5">
-              {puestos.map((p, i) => {
-                const cuadrante = p.pieza === 'cruz'
-                  ? procesion.cuadrante_cruz
-                  : procesion.cuadrante_trono
-                const turno = (cuadrante || []).find((t) => t.id === p.turno)
-                return (
-                  <CuadranteTurno
-                    key={i}
-                    turno={turno}
-                    pieza={p.pieza}
-                    resaltarId={persona.id}
-                    marcas={marcas}
-                  />
-                )
-              })}
-              <button onClick={() => setVerCuadrante(false)} className="btn-linea w-full">
-                Ocultar
-              </button>
-            </div>
-          )}
+          <Rotulo>{puestos.length > 1 ? 'Tus turnos completos' : 'Tu turno completo'}</Rotulo>
+          <div className="space-y-5">
+            {puestos.map((p, i) => {
+              const cuadrante = p.pieza === 'cruz'
+                ? procesion.cuadrante_cruz
+                : procesion.cuadrante_trono
+              const turno = (cuadrante || []).find((t) => t.id === p.turno)
+              return (
+                <CuadranteTurno
+                  key={i}
+                  turno={turno}
+                  pieza={p.pieza}
+                  resaltarId={persona.id}
+                  marcas={marcas}
+                />
+              )
+            })}
+          </div>
         </div>
       )}
     </div>
