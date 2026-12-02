@@ -15,6 +15,7 @@ import { ocupantes } from '../lib/cuadrante'
 import { P } from '../lib/roles'
 import { useAuth } from '../context/AuthContext'
 import { Page, PageHeader, Cargando, Vacio, Modal, Alerta, Toast } from '../components/ui'
+import Icono from '../components/Icono'
 
 export default function Procesiones() {
   const { puede } = useAuth()
@@ -106,7 +107,7 @@ export default function Procesiones() {
       TIPOS_AUTOMATICOS.includes(p.tipo) && Number(p.anio) === anioActual
 
     const aviso = esAutomatica
-      ? `¿BORRAR "${p.nombre}"?\n\nSe perderán los turnos, los tramos y los textos.\n\n⚠️ Como es una procesión que se crea sola cada año, al borrarla NO volverá a aparecer en ${anioActual}. Tendrás que crearla a mano si te arrepientes.`
+      ? `¿BORRAR "${p.nombre}"?\n\nSe perderán los turnos, los tramos y los textos.\n\nAtención: como es una procesión que se crea sola cada año, al borrarla NO volverá a aparecer en ${anioActual}. Tendrás que crearla a mano si te arrepientes.`
       : `¿BORRAR "${p.nombre}"?\n\nSe perderán los turnos, los tramos y los textos.\nEsta acción no se puede deshacer.`
 
     if (!confirm(aviso)) return
@@ -124,12 +125,12 @@ export default function Procesiones() {
     <Page>
       <PageHeader
         titulo="Procesiones"
-        icono="✝️"
+        icono="tabler:cross"
         subtitulo={`${lista.length} procesión(es) · ${lista.filter((p) => p.publicado).length} publicada(s)`}
       >
         {puedeEditar && (
           <button onClick={() => setModalNueva(true)} className="btn-oro">
-            ➕ Nueva procesión
+            <Icono i="tabler:plus" /> Nueva procesión
           </button>
         )}
       </PageHeader>
@@ -139,13 +140,13 @@ export default function Procesiones() {
       ) : lista.length === 0 ? (
         <div className="card">
           <Vacio
-            icono="✝️"
+            icono="tabler:cross"
             titulo="Todavía no hay ninguna procesión"
             texto="Crea la primera y define sus tramos y turnos."
           >
             {puedeEditar && (
               <button onClick={() => setModalNueva(true)} className="btn-oro">
-                ➕ Crear procesión
+                <Icono i="tabler:plus" /> Crear procesión
               </button>
             )}
           </Vacio>
@@ -195,19 +196,19 @@ export default function Procesiones() {
                 className="w-full flex items-center gap-3 mb-3 text-left group"
               >
                 <span className="font-serif text-lg font-bold text-slate-500 group-hover:text-morado transition">
-                  📁 Procesiones anteriores
+                  <Icono i="tabler:folder" /> Procesiones anteriores
                 </span>
                 <span className="chip bg-slate-100 text-slate-600">{archivo.length}</span>
                 <span className="flex-1 h-px bg-slate-200" />
                 <span className="text-slate-400 text-sm">
-                  {archivoAbierto ? '▾ Ocultar' : '▸ Ver archivo'}
+                  {archivoAbierto ? <><Icono i="tabler:chevron-down" /> Ocultar</> : <><Icono i="tabler:chevron-right" /> Ver archivo</>}
                 </span>
               </button>
 
               {archivoAbierto && (
                 <div className="space-y-6 animate-subir">
                   <p className="text-xs text-slate-500 bg-slate-50 rounded-lg px-4 py-2.5">
-                    ℹ️ Procesiones de años pasados. Puedes consultarlas, duplicarlas
+                    <Icono i="tabler:info-circle" /> Procesiones de años pasados. Puedes consultarlas, duplicarlas
                     para reutilizar su recorrido y tramos, y editarlas si hiciera falta.
                   </p>
 
@@ -281,7 +282,7 @@ function TarjetaProcesion({ procesion: p, puedeEditar, puedeBorrar, archivada, o
                             : p.tipo === 'miercoles' ? 'bg-oro/20 text-oro-dark'
                             : 'bg-slate-100 text-slate-600'}
                           ${esLetra ? 'font-serif text-xl font-bold' : 'text-xl'}`}>
-            {tipo.icono}
+            <Icono i={tipo.icono} />
           </div>
           <div className="min-w-0">
             <h3 className="font-serif text-base font-bold text-morado truncate">
@@ -297,11 +298,11 @@ function TarjetaProcesion({ procesion: p, puedeEditar, puedeBorrar, archivada, o
 
       <div className="flex gap-2 flex-wrap mb-4">
         <span className="chip bg-morado/10 text-morado">
-          ✝️ {nTrono} en trono
+          <Icono i="tabler:cross" /> {nTrono} en trono
         </span>
         {p.lleva_cruz && (
           <span className="chip bg-sky-100 text-sky-800">
-            ✚ {nCruz} en cruz
+            <Icono i="tabler:cross-filled" /> {nCruz} en cruz
           </span>
         )}
         <span className="chip bg-slate-100 text-slate-600">
@@ -311,16 +312,16 @@ function TarjetaProcesion({ procesion: p, puedeEditar, puedeBorrar, archivada, o
 
       <div className="flex gap-2">
         <Link to={`/procesiones/${p.id}`} className="btn-morado text-xs flex-1">
-          {puedeEditar ? '✏️ Abrir' : '👁️ Ver'}
+          {puedeEditar ? <><Icono i="tabler:pencil" /> Abrir</> : <><Icono i="tabler:eye" /> Ver</>}
         </Link>
         {puedeEditar && (
           <button onClick={onDuplicar} className="btn-ghost text-xs px-2" title="Duplicar para otro año">
-            📑
+            <Icono i="tabler:copy" />
           </button>
         )}
         {puedeBorrar && (
           <button onClick={onBorrar} className="btn-ghost text-xs px-2 text-red-500" title="Borrar">
-            🗑️
+            <Icono i="tabler:trash" />
           </button>
         )}
       </div>

@@ -16,6 +16,7 @@ import { OPCIONES_HOMBRO } from '../lib/constantes'
 import { P } from '../lib/roles'
 import { useAuth } from '../context/AuthContext'
 import { Page, PageHeader, Cargando, Vacio, Modal, Alerta, Toast, Segmentado } from '../components/ui'
+import Icono from '../components/Icono'
 
 export default function Censo() {
   const { puede } = useAuth()
@@ -187,28 +188,28 @@ export default function Censo() {
     <Page>
       <PageHeader
         titulo="Censo de Costaleros"
-        icono="👥"
-        subtitulo={`${stats.total} costaleros · ${stats.miercoles} Miércoles · ${stats.viernes} Viernes · ✚ ${stats.cruzMie}/${stats.cruzVie} cruz`}
+        icono="tabler:users"
+        subtitulo={`${stats.total} costaleros · ${stats.miercoles} Miércoles · ${stats.viernes} Viernes · Cruz ${stats.cruzMie}/${stats.cruzVie}`}
       >
         {puedeCampos && (
           <button onClick={() => setModalCampos(true)} className="btn-ghost text-xs">
-            ⚙️ Campos
+            <Icono i="tabler:settings" /> Campos
           </button>
         )}
         {puedeImportar && (
           <button onClick={() => setModalImportar(true)} className="btn-ghost text-xs">
-            📥 Importar
+            <Icono i="tabler:file-import" /> Importar
           </button>
         )}
         <button onClick={() => exportarCensoJSON(censo)} className="btn-ghost text-xs">
-          💾 Exportar
+          <Icono i="tabler:file-export" /> Exportar
         </button>
         {puedeEditar && (
           <button
             onClick={() => setEditando({ ...costaleroVacio() })}
             className="btn-oro"
           >
-            ➕ Añadir costalero
+            <Icono i="tabler:plus" /> Añadir costalero
           </button>
         )}
       </PageHeader>
@@ -217,7 +218,7 @@ export default function Censo() {
       <div className="card p-4 mb-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[240px] relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"><Icono i="tabler:search" /></span>
             <input
               className="input pl-9"
               placeholder="Buscar por nombre o altura…"
@@ -233,7 +234,7 @@ export default function Censo() {
               { id: 'todos', label: 'Todos' },
               { id: 'miercoles', label: 'Miércoles' },
               { id: 'viernes', label: 'Viernes' },
-              { id: 'cruz', label: '✚ Cruz' },
+              { id: 'cruz', label: <><Icono i="tabler:cross-filled" /> Cruz</> },
               { id: 'ninguna', label: 'Sin apuntar' },
             ]}
           />
@@ -263,14 +264,14 @@ export default function Censo() {
             </button>
             <span className="w-px h-5 bg-slate-200" />
             <button onClick={() => accionLote('cruz_miercoles', true)} className="btn-ghost text-xs">
-              ✚ Cruz Mié
+              <Icono i="tabler:cross-filled" /> Cruz Mié
             </button>
             <button onClick={() => accionLote('cruz_viernes', true)} className="btn-ghost text-xs">
-              ✚ Cruz Vie
+              <Icono i="tabler:cross-filled" /> Cruz Vie
             </button>
             {puedeBorrar && (
               <button onClick={borrarSeleccionados} className="btn-rojo text-xs ml-auto">
-                🗑️ Borrar
+                <Icono i="tabler:trash" /> Borrar
               </button>
             )}
             <button onClick={() => setSeleccionados(new Set())} className="text-xs text-slate-500 hover:text-morado px-2">
@@ -286,25 +287,25 @@ export default function Censo() {
           <Cargando texto="Cargando el censo…" />
         ) : censo.length === 0 ? (
           <Vacio
-            icono="👥"
+            icono="tabler:users"
             titulo="El censo está vacío"
             texto="Añade costaleros uno a uno o importa el archivo datos.json del programa antiguo."
           >
             <div className="flex gap-2">
               {puedeEditar && (
                 <button onClick={() => setEditando({ ...costaleroVacio() })} className="btn-oro">
-                  ➕ Añadir el primero
+                  <Icono i="tabler:plus" /> Añadir el primero
                 </button>
               )}
               {puedeImportar && (
                 <button onClick={() => setModalImportar(true)} className="btn-ghost">
-                  📥 Importar datos.json
+                  <Icono i="tabler:file-import" /> Importar datos.json
                 </button>
               )}
             </div>
           </Vacio>
         ) : visibles.length === 0 ? (
-          <Vacio icono="🔍" titulo="Sin resultados" texto="Prueba a cambiar la búsqueda o los filtros." />
+          <Vacio icono="tabler:search" titulo="Sin resultados" texto="Prueba a cambiar la búsqueda o los filtros." />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -324,8 +325,8 @@ export default function Censo() {
                   <th className="px-3 py-3 text-left font-bold text-xs uppercase tracking-wide text-slate-600">Teléfono</th>
                   <th className="px-3 py-3 text-center font-bold text-xs uppercase tracking-wide text-slate-600" title="Miércoles Santo">Mié</th>
                   <th className="px-3 py-3 text-center font-bold text-xs uppercase tracking-wide text-slate-600" title="Viernes Santo">Vie</th>
-                  <th className="px-3 py-3 text-center font-bold text-xs uppercase tracking-wide text-sky-700" title="Solo cruz el Miércoles">✚ Mié</th>
-                  <th className="px-3 py-3 text-center font-bold text-xs uppercase tracking-wide text-sky-700" title="Solo cruz el Viernes">✚ Vie</th>
+                  <th className="px-3 py-3 text-center font-bold text-xs uppercase tracking-wide text-sky-700" title="Solo cruz el Miércoles"><Icono i="tabler:cross-filled" /> Mié</th>
+                  <th className="px-3 py-3 text-center font-bold text-xs uppercase tracking-wide text-sky-700" title="Solo cruz el Viernes"><Icono i="tabler:cross-filled" /> Vie</th>
                   <th className="px-3 py-3 text-center font-bold text-xs uppercase tracking-wide text-slate-600">Repite</th>
                   {camposExtra.map((c) => (
                     <th key={c.clave} className="px-3 py-3 text-center font-bold text-xs uppercase tracking-wide text-slate-600">
@@ -359,16 +360,16 @@ export default function Censo() {
                     <td className="px-3 py-2.5 text-slate-600 tabular-nums">
                       {c.telefono || <span className="text-slate-300">—</span>}
                     </td>
-                    <td className="px-3 py-2.5 text-center">{c.miercoles_santo ? '✅' : '—'}</td>
-                    <td className="px-3 py-2.5 text-center">{c.viernes_santo ? '✅' : '—'}</td>
+                    <td className="px-3 py-2.5 text-center">{c.miercoles_santo ? <Icono i="tabler:circle-check" className="text-emerald-600 text-lg" /> : '—'}</td>
+                    <td className="px-3 py-2.5 text-center">{c.viernes_santo ? <Icono i="tabler:circle-check" className="text-emerald-600 text-lg" /> : '—'}</td>
                     <td className="px-3 py-2.5 text-center">
                       {c.cruz_miercoles
-                        ? <span className="text-sky-600 font-bold">✚</span>
+                        ? <span className="text-sky-600 font-bold"><Icono i="tabler:cross-filled" /></span>
                         : <span className="text-slate-300">—</span>}
                     </td>
                     <td className="px-3 py-2.5 text-center">
                       {c.cruz_viernes
-                        ? <span className="text-sky-600 font-bold">✚</span>
+                        ? <span className="text-sky-600 font-bold"><Icono i="tabler:cross-filled" /></span>
                         : <span className="text-slate-300">—</span>}
                     </td>
                     <td className="px-3 py-2.5 text-center">
@@ -387,7 +388,7 @@ export default function Censo() {
                         className="text-slate-400 hover:text-morado px-1.5 py-1 rounded hover:bg-slate-100 transition"
                         title={puedeEditar ? 'Editar' : 'Ver ficha'}
                       >
-                        {puedeEditar ? '✏️' : '👁️'}
+                        <Icono i={puedeEditar ? 'tabler:pencil' : 'tabler:eye'} />
                       </button>
                     </td>
                   </tr>
@@ -447,14 +448,14 @@ function Th({ col, orden, onClick, children, centro }) {
                   cursor-pointer hover:text-morado select-none ${centro ? 'text-center' : 'text-left'}`}
     >
       {children}
-      <span className="ml-1 text-[10px]">{activo ? (orden.desc ? '▼' : '▲') : '↕'}</span>
+      <span className="ml-1 text-[10px]"><Icono i={activo ? (orden.desc ? 'tabler:chevron-down' : 'tabler:chevron-up') : 'tabler:arrows-sort'} /></span>
     </th>
   )
 }
 
 function formatearExtra(valor, tipo) {
   if (valor === undefined || valor === null || valor === '') return <span className="text-slate-300">—</span>
-  if (tipo === 'si_no') return valor ? '✅' : '—'
+  if (tipo === 'si_no') return valor ? <Icono i="tabler:circle-check" className="text-emerald-600 text-lg" /> : '—'
   return String(valor)
 }
 
@@ -548,7 +549,7 @@ function FichaCostalero({ costalero, camposExtra, soloLectura, puedeBorrar, onCe
             onChange={(v) => set('viernes_santo', v)}
           />
           <Check
-            label="🔁  Puede repetir turno"
+            label={<><Icono i="tabler:repeat" /> Puede repetir turno</>}
             checked={f.puede_repetir}
             onChange={(v) => set('puede_repetir', v)}
             ayuda="Si lo desmarcas, el generador nunca lo pondrá dos veces."
@@ -556,7 +557,7 @@ function FichaCostalero({ costalero, camposExtra, soloLectura, puedeBorrar, onCe
         </div>
 
         <div className="bg-sky-50 border border-sky-200 rounded-lg p-4 space-y-3">
-          <p className="label mb-1 text-sky-800">✚ Cruz Guía</p>
+          <p className="label mb-1 text-sky-800"><Icono i="tabler:cross-filled" /> Cruz Guía</p>
           <p className="text-xs text-sky-700/80 mb-2 leading-relaxed">
             Quien va en la cruz de un día <b>no sale en el trono</b> de ese día.
             Al marcar aquí se desmarca sola la casilla del día de arriba, y al revés.
@@ -613,7 +614,7 @@ function FichaCostalero({ costalero, camposExtra, soloLectura, puedeBorrar, onCe
               onClick={() => onBorrar(costalero.id, costalero.nombre)}
               className="btn-rojo"
             >
-              🗑️ Borrar
+              <Icono i="tabler:trash" /> Borrar
             </button>
           )}
           <div className="flex-1" />
@@ -718,7 +719,7 @@ function GestorCampos({ abierto, campos, onCerrar, onCambio, avisar }) {
                 onClick={() => borrar(c.clave, c.etiqueta)}
                 className="text-red-400 hover:text-red-600 px-1"
               >
-                🗑️
+                <Icono i="tabler:trash" />
               </button>
             </div>
           ))}
@@ -802,7 +803,7 @@ function ImportarCenso({ abierto, onCerrar, onImportado, avisar, hayDatos }) {
                     <td className="px-3 py-1.5 font-medium">{p.nombre}</td>
                     <td className="px-3 py-1.5 text-slate-500 text-right">{p.altura} cm</td>
                     <td className="px-3 py-1.5 text-center w-16">
-                      {p.miercoles_santo ? '🕯️' : ''} {p.viernes_santo ? '✝️' : ''}
+                      {p.miercoles_santo && <Icono i="tabler:candle" title="Miércoles Santo" />} {p.viernes_santo && <Icono i="tabler:cross" title="Viernes Santo" />}
                     </td>
                   </tr>
                 ))}

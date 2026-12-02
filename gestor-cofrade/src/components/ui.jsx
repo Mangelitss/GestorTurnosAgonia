@@ -4,6 +4,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import Icono from './Icono'
 
 // --- Cabecera de pagina ---
 export function PageHeader({ titulo, subtitulo, icono, children }) {
@@ -11,7 +12,7 @@ export function PageHeader({ titulo, subtitulo, icono, children }) {
     <div className="flex items-start justify-between gap-4 mb-6 animate-subir">
       <div>
         <h1 className="font-serif text-[1.7rem] leading-tight font-bold text-morado flex items-center gap-2.5">
-          {icono && <span>{icono}</span>}
+          {icono && <Icono i={icono} className="text-oro-dark" />}
           {titulo}
         </h1>
         {subtitulo && <p className="text-slate-500 text-sm mt-1">{subtitulo}</p>}
@@ -37,10 +38,10 @@ export function Cargando({ texto = 'Cargando…' }) {
 }
 
 // --- Estado vacio ---
-export function Vacio({ icono = '📭', titulo, texto, children }) {
+export function Vacio({ icono = 'tabler:inbox', titulo, texto, children }) {
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center animate-subir">
-      <div className="text-5xl mb-4 opacity-40">{icono}</div>
+      <Icono i={icono} className="text-5xl mb-4 opacity-40 text-morado" />
       <h3 className="font-serif text-lg font-bold text-slate-700">{titulo}</h3>
       {texto && <p className="text-slate-500 text-sm mt-1.5 max-w-md">{texto}</p>}
       {children && <div className="mt-5">{children}</div>}
@@ -100,7 +101,7 @@ export function Modal({ abierto, onCerrar, titulo, children, ancho = 'max-w-lg' 
                        flex items-center justify-center rounded-lg hover:bg-slate-100 transition
                        hover:rotate-90 duration-300"
           >
-            ×
+            <Icono i="tabler:x" className="text-xl" />
           </button>
         </div>
         <div className="overflow-y-auto p-6">{ultimo.current.children}</div>
@@ -145,7 +146,7 @@ export function StatCard({ icono, valor, etiqueta, color = 'morado', letra = fal
                     transition-transform duration-300 ease-posarse group-hover:scale-110
                     ${letra ? 'font-serif text-2xl font-bold' : 'text-xl'}`}
       >
-        {icono}
+        <Icono i={icono} />
       </div>
       <div className="min-w-0">
         <p className="text-2xl font-bold text-slate-800 leading-none tabular-nums">{mostrado}</p>
@@ -163,10 +164,10 @@ export function Alerta({ tipo = 'info', children }) {
     aviso: 'bg-amber-50 border-amber-200 text-amber-800',
     error: 'bg-red-50 border-red-200 text-red-800',
   }
-  const iconos = { info: 'ℹ️', exito: '✓', aviso: '⚠️', error: '⛔' }
+  const iconos = { info: 'tabler:info-circle', exito: 'tabler:circle-check', aviso: 'tabler:alert-triangle', error: 'tabler:ban' }
   return (
     <div className={`border rounded-xl px-4 py-3 text-sm flex items-start gap-2.5 animate-subir ${estilos[tipo]}`}>
-      <span className="leading-none shrink-0">{iconos[tipo]}</span>
+      <Icono i={iconos[tipo]} className="text-lg leading-none shrink-0 -mt-px" />
       <div className="min-w-0">{children}</div>
     </div>
   )

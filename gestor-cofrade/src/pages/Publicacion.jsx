@@ -30,6 +30,7 @@ import { COL } from '../lib/firebase'
 import { P } from '../lib/roles'
 import { useAuth, nombreConComa } from '../context/AuthContext'
 import { Page, PageHeader, Cargando, Modal, Alerta, Toast } from '../components/ui'
+import Icono from '../components/Icono'
 
 export default function Publicacion() {
   const { puede, perfil } = useAuth()
@@ -119,11 +120,11 @@ export default function Publicacion() {
     <Page>
       <PageHeader
         titulo="Web de costaleros"
-        icono="🌐"
+        icono="tabler:world"
         subtitulo="Lo que ven los costaleros con el código de acceso. Sin cuenta ni contraseña."
       >
         <a href={cfg?.url_web} target="_blank" rel="noopener noreferrer" className="btn-oro">
-          ↗ Abrir la web
+          <Icono i="tabler:external-link" /> Abrir la web
         </a>
       </PageHeader>
 
@@ -191,7 +192,7 @@ export default function Publicacion() {
               onClick={() => setVerArchivo(!verArchivo)}
               className="text-xs font-semibold text-slate-500 hover:text-morado"
             >
-              {verArchivo ? '▾' : '▸'} Años anteriores ({procArchivo.length})
+              <Icono i={verArchivo ? 'tabler:chevron-down' : 'tabler:chevron-right'} /> Años anteriores ({procArchivo.length})
             </button>
           </div>
         )}
@@ -306,11 +307,11 @@ function TarjetaEstado({ cfg, publicadas, hayPendientes, puedePublicar, ocupado,
         {puedePublicar && (
           visible ? (
             <button onClick={onOcultar} disabled={ocupado} className="btn-ghost">
-              🙈 Ocultar web
+              <Icono i="tabler:eye-off" /> Ocultar web
             </button>
           ) : (
             <button onClick={onMostrar} disabled={ocupado || !cfg?.clave} className="btn-oro">
-              👁️ Mostrar web
+              <Icono i="tabler:eye" /> Mostrar web
             </button>
           )
         )}
@@ -330,7 +331,7 @@ function TarjetaEstado({ cfg, publicadas, hayPendientes, puedePublicar, ocupado,
           </p>
           {puedePublicar && (
             <button onClick={onSubir} disabled={ocupado} className="btn-morado text-xs py-2">
-              ⬆️ Subir cambios
+              <Icono i="tabler:cloud-upload" /> Subir cambios
             </button>
           )}
         </div>
@@ -446,7 +447,7 @@ function TarjetaCodigo({ cfg, puedePublicar, onCambiar, avisar }) {
 
       {puedePublicar && (
         <button onClick={onCambiar} className="btn-morado mt-4 text-sm">
-          🔑 {codigo ? 'Cambiar código' : 'Poner código'}
+          <Icono i="tabler:key" /> {codigo ? 'Cambiar código' : 'Poner código'}
         </button>
       )}
     </div>
@@ -499,14 +500,14 @@ function FilaPublicable({
         {subtitulo && <p className="text-xs text-slate-500 mt-0.5">{subtitulo}</p>}
         {problemas.length > 0 && (
           <p className={`text-xs mt-1 ${publicada ? 'text-amber-700' : 'text-red-600'}`}>
-            {publicada ? '⚠️' : '⛔'} {problemas.join(' · ')}
+            <Icono i={publicada ? 'tabler:alert-triangle' : 'tabler:ban'} /> {problemas.join(' · ')}
           </p>
         )}
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
         <button onClick={onInfo} className="btn-ghost text-xs py-2">
-          ℹ️ Información
+          <Icono i="tabler:info-circle" /> Información
         </button>
         {puedePublicar && (
           publicada ? (
@@ -679,7 +680,7 @@ function ModalInfo({ datos, soloLectura, onCerrar, onGuardar }) {
             <ul className="space-y-1.5 mb-2">
               {f.avisos.map((a, i) => (
                 <li key={i} className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm">
-                  <span className="shrink-0">📢</span>
+                  <span className="shrink-0"><Icono i="tabler:speakerphone" /></span>
                   <span className="flex-1 text-amber-900">{a}</span>
                   {!soloLectura && (
                     <button

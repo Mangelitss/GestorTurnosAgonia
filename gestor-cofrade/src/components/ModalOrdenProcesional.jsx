@@ -10,6 +10,7 @@ import {
 } from '../lib/conflictos'
 import { PIEZAS, FASES } from '../lib/constantes'
 import { Modal, Alerta } from './ui'
+import Icono from './Icono'
 
 export default function ModalOrdenProcesional({
   persona,          // { costalero_id, nombre, altura }
@@ -108,7 +109,7 @@ export default function ModalOrdenProcesional({
                 {nuevaFase && (
                   <div className="flex items-center gap-2 mt-4 mb-2 first:mt-0">
                     <span className="text-[10px] font-bold text-oro-dark uppercase tracking-widest">
-                      {FASES[o.tramo.fase || 'ida'].icono}{' '}
+                      <Icono i={FASES[o.tramo.fase || 'ida'].icono} />{' '}
                       {FASES[o.tramo.fase || 'ida'].nombre}
                     </span>
                     <span className="flex-1 h-px bg-slate-200" />
@@ -236,7 +237,7 @@ function FilaTramo({ dato, soloLectura, onCambiarRol }) {
 
       {duplicado && (
         <p className="text-[11px] text-red-700 font-semibold mt-1 ml-5.5 pl-0.5">
-          ⚠️ No puede llevar el trono y la cruz en el mismo tramo.
+          <Icono i="tabler:alert-triangle" /> No puede llevar el trono y la cruz en el mismo tramo.
         </p>
       )}
     </div>

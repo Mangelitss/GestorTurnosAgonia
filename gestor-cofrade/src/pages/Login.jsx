@@ -5,6 +5,7 @@
 
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
+import Icono from '../components/Icono'
 
 export default function Login() {
   const { iniciarSesion, verificarLicencia, registrarConLicencia } = useAuth()
@@ -76,9 +77,9 @@ export default function Login() {
 
         {/* Cabecera */}
         <div className="text-center mb-8 animate-subir">
-          <div className="text-5xl mb-3">✝️</div>
+          <Icono i="tabler:cross" className="text-5xl mb-3" />
           <h1 className="font-serif text-3xl font-bold text-oro tracking-wide">
-            GESTOR COFRADE
+            GESTOR TURNOS
           </h1>
           <p className="text-oro-light/70 text-sm mt-2 leading-relaxed">
             Tercio del Cristo de la Agonía y María Magdalena
@@ -164,7 +165,7 @@ export default function Login() {
                 onClick={() => { setModo('login'); limpiar() }}
                 className="mt-5 w-full text-sm text-slate-500 hover:text-morado transition"
               >
-                ← Volver al inicio de sesión
+                <Icono i="tabler:arrow-left" /> Volver al inicio de sesión
               </button>
             </>
           )}
@@ -173,7 +174,7 @@ export default function Login() {
           {modo === 'registro' && (
             <>
               <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 mb-6 flex items-start gap-2">
-                <span className="text-emerald-600 text-lg leading-none">✓</span>
+                <span className="text-emerald-600 text-lg leading-none"><Icono i="tabler:check" /></span>
                 <div className="text-sm">
                   <p className="font-semibold text-emerald-800">Licencia válida</p>
                   <p className="text-emerald-700 text-xs font-mono">{codigo}</p>
@@ -242,7 +243,7 @@ export default function Login() {
                 onClick={() => { setModo('licencia'); setLicenciaOk(null); limpiar() }}
                 className="mt-5 w-full text-sm text-slate-500 hover:text-morado transition"
               >
-                ← Usar otro código
+                <Icono i="tabler:arrow-left" /> Usar otro código
               </button>
             </>
           )}
@@ -260,7 +261,7 @@ export default function Login() {
 function Aviso({ texto }) {
   return (
     <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2.5 flex items-start gap-2 animate-subir">
-      <span className="leading-none">⚠️</span>
+      <span className="leading-none"><Icono i="tabler:alert-triangle" /></span>
       <span>{texto}</span>
     </div>
   )

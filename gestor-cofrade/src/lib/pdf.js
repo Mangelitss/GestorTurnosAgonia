@@ -9,10 +9,29 @@ import { VARAS } from './constantes'
 import { fechaBonita, MESES, rejillaMes, agruparPorFecha, DIAS_SEMANA } from './calendario'
 import { mediaAltura } from './cuadrante'
 import { tramosOrdenados } from './conflictos'
+import iconos from './iconos.json'
+
+// Iconos de Tabler (Iconify) como SVG en linea: los PDF son HTML
+// suelto, sin React, asi que no pueden usar el componente Icono.
+function svgIcono(nombre, color = 'currentColor') {
+  const ic = iconos.icons[nombre.replace(/^tabler:/, '')]
+  if (!ic) return ''
+  const w = ic.width || iconos.width || 24
+  const h = ic.height || iconos.height || 24
+  const cuerpo = ic.body.replaceAll('currentColor', color)
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 ${w} ${h}" style="vertical-align:-0.125em">${cuerpo}</svg>`
+}
+
+// El mismo icono, para usarlo desde CSS (content: url(...))
+function urlIcono(nombre, color) {
+  return `url("data:image/svg+xml,${encodeURIComponent(svgIcono(nombre, color))}")`
+}
+
+const CRUZ = svgIcono('tabler:cross')
 
 const CABECERA = `
   <div class="cab">
-    <div class="cruz">✝</div>
+    <div class="cruz">${CRUZ}</div>
     <div>
       <h1>TERCIO DEL CRISTO DE LA AGONÍA Y MARÍA MAGDALENA</h1>
       <p>M.I. Mayordomía de Ntro. Padre Jesús Nazareno · Orihuela</p>
@@ -80,7 +99,7 @@ const ESTILOS = `
     table.p td.a { text-align: right; color: #777; width: 30px; white-space: nowrap; }
     tr.libre td { color: #ccc; font-style: italic; background: #fbfbfb; }
     tr.bloq td { background: #f6f1f5; }
-    tr.bloq td.nom::before { content: '🔒 '; }
+    tr.bloq td.nom::before { content: ${urlIcono('tabler:lock', '#4F1243')}; margin-right: 3px; }
     .medias { display: flex; gap: 8px; margin-top: 4px; }
     .medias div { flex: 1; text-align: center; font-size: 7.5px; color: #999; }
 
@@ -151,7 +170,7 @@ function imprimir(titulo, cuerpo, orientacion = 'landscape') {
         ${CABECERA}
         ${cuerpo}
         <div class="pie">
-          <span>Gestor Cofrade · Cristo de la Agonía</span>
+          <span>Gestor Turnos · Cristo de la Agonía y María Magdalena</span>
           <span>Generado el ${new Date().toLocaleDateString('es-ES')}</span>
         </div>
       </body>
@@ -231,7 +250,7 @@ export function pdfCuadrante(ensayo, cuadrante) {
         <h2>TURNO ${turno.id}</h2>
         <div class="etiqueta"><i></i><span>Delante</span><i></i></div>
         ${mitad(turno, 'Delante', true)}
-        <div class="barra-trono">✝ &nbsp; T R O N O &nbsp; ✝</div>
+        <div class="barra-trono">${CRUZ} &nbsp; T R O N O &nbsp; ${CRUZ}</div>
         ${mitad(turno, 'Detras', false)}
         ${medias}
         <div class="etiqueta"><i></i><span>Detrás</span><i></i></div>
@@ -391,7 +410,7 @@ export function pdfProcesion(procesion) {
           <div class="etiqueta"><i></i><span>Delante</span><i></i></div>
           ${mitad(turno, 'Delante', true)}
           <div class="barra-trono ${esCruz ? 'barra-cruz' : ''}">
-            ✝ &nbsp; ${esCruz ? 'C R U Z' : 'T R O N O'} &nbsp; ✝
+            ${CRUZ} &nbsp; ${esCruz ? 'C R U Z' : 'T R O N O'} &nbsp; ${CRUZ}
           </div>
           ${mitad(turno, 'Detras', false)}
           <div class="etiqueta"><i></i><span>Detrás</span><i></i></div>

@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react'
 import { normalizar } from '../lib/censo'
 import { preferencia, siglaHombro } from '../lib/hombros'
 import { Alerta, Modal } from './ui'
+import Icono from './Icono'
 
 // El Trono lee este tipo al soltar para saber que viene de la lista
 export const TIPO_ARRASTRE = 'text/costalero-id'
@@ -76,7 +77,7 @@ export default function PanelCostaleros({
                    text-xs font-semibold shadow-suave hover:bg-morado-light transition-colors
                    [writing-mode:vertical-rl]"
       >
-        <span aria-hidden="true" className={`transition-transform duration-300 ${abierto ? '-rotate-90' : 'rotate-90'}`}>▾</span>
+        <span aria-hidden="true" className={`transition-transform duration-300 ${abierto ? '-rotate-90' : 'rotate-90'}`}><Icono i="tabler:chevron-down" /></span>
         Costaleros ({apuntados.length})
       </button>
 
@@ -125,7 +126,8 @@ export default function PanelCostaleros({
               onClick={() => setAltosPrimero((v) => !v)}
               className="text-xs font-semibold text-morado hover:underline"
             >
-              Altura: {altosPrimero ? 'de más alto a más bajo ↓' : 'de más bajo a más alto ↑'}
+              Altura: {altosPrimero ? 'de más alto a más bajo' : 'de más bajo a más alto'}{' '}
+              <Icono i={altosPrimero ? 'tabler:arrow-down' : 'tabler:arrow-up'} />
             </button>
           </div>
 

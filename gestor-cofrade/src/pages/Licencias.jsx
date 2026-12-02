@@ -13,6 +13,7 @@ import {
   LIMITE_CUADRILLEROS_POR_DEFECTO, ROL_POR_DEFECTO,
 } from '../lib/roles'
 import { Page, PageHeader, Cargando, Vacio, Alerta, Toast, Modal } from '../components/ui'
+import Icono from '../components/Icono'
 
 // Genera un codigo del tipo AGON-2026-K3P9
 function generarCodigo() {
@@ -182,12 +183,12 @@ export default function Licencias() {
     <Page>
       <PageHeader
         titulo="Cuadrilleros y Licencias"
-        icono="🔑"
+        icono="tabler:key"
         subtitulo={`${usadas.length} registrado(s) · ${libres.length} licencia(s) sin usar · ${quedan} plaza(s) libre(s)`}
       >
         {esSupremo && (
           <button onClick={() => setModalLimite(true)} className="btn-ghost text-xs">
-            ⚙️ Límite: {limite}
+            <Icono i="tabler:settings" /> Límite: {limite}
           </button>
         )}
         {puede(P.LIC_CREAR) && (
@@ -197,7 +198,7 @@ export default function Licencias() {
             className="btn-oro"
             title={sinPlazas ? 'No quedan plazas disponibles' : ''}
           >
-            ➕ Generar licencia
+            <Icono i="tabler:plus" /> Generar licencia
           </button>
         )}
       </PageHeader>
@@ -207,7 +208,7 @@ export default function Licencias() {
           <Alerta tipo="aviso">
             Has alcanzado el <b>límite de {limite} cuadrilleros</b>. Para dar de alta a
             alguien más, desactiva a un cuadrillero existente
-            {esSupremo ? ' o sube el límite desde el botón de arriba.' : ' o pide al administrador supremo que amplíe el límite.'}
+            {esSupremo ? ' o sube el límite desde el botón de arriba.' : ' o pide al Admin que amplíe el límite.'}
           </Alerta>
         )}
         <Alerta tipo="info">
@@ -224,7 +225,7 @@ export default function Licencias() {
             <div key={r.id} className="card p-4">
               <div className="flex items-center justify-between mb-2">
                 <span className={`chip ${r.chip}`}>
-                  {r.id === 'superadmin' && '👑 '}{r.nombre}
+                  {r.nombre}
                 </span>
                 <span className="font-bold text-lg text-slate-700">{cuenta}</span>
               </div>
@@ -239,13 +240,13 @@ export default function Licencias() {
       ) : licencias.length === 0 ? (
         <div className="card">
           <Vacio
-            icono="🔑"
+            icono="tabler:key"
             titulo="No hay licencias creadas"
             texto="Genera la primera licencia para dar de alta a otro cuadrillero."
           >
             {puede(P.LIC_CREAR) && (
               <button onClick={() => setModalNueva(true)} className="btn-oro">
-                ➕ Generar la primera
+                <Icono i="tabler:plus" /> Generar la primera
               </button>
             )}
           </Vacio>
@@ -275,11 +276,11 @@ export default function Licencias() {
                       </p>
                       <div className="flex gap-2 mt-3">
                         <button onClick={() => copiar(l.codigo)} className="btn-ghost text-xs flex-1">
-                          📋 Copiar código
+                          <Icono i="tabler:copy" /> Copiar código
                         </button>
                         {puede(P.LIC_GESTIONAR) && (
                           <button onClick={() => borrar(l)} className="btn-ghost text-xs px-2 text-red-500">
-                            🗑️
+                            <Icono i="tabler:trash" />
                           </button>
                         )}
                       </div>
@@ -325,7 +326,7 @@ export default function Licencias() {
                       return (
                         <tr key={l.codigo} className="hover:bg-slate-50">
                           <td className="px-4 py-3 font-semibold text-slate-800 whitespace-nowrap">
-                            {rolObj === 'superadmin' && '👑 '}
+                            
                             {c?.nombre && c?.apellidos
                               ? `${c.nombre}, ${c.apellidos}`
                               : l.nombre_cuadrillero || c?.nombre_completo || '—'}
@@ -369,7 +370,7 @@ export default function Licencias() {
                               </div>
                             ) : (
                               <span className="text-xs text-slate-300">
-                                {soyYo ? '—' : '🔒 Protegido'}
+                                {soyYo ? '—' : <><Icono i="tabler:lock" /> Protegido</>}
                               </span>
                             )}
                           </td>

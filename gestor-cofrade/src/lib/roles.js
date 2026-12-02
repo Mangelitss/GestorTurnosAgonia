@@ -40,7 +40,7 @@ const TODOS = Object.values(P)
 export const ROLES = {
   superadmin: {
     id: 'superadmin',
-    nombre: 'Administrador supremo',
+    nombre: 'Admin',
     descripcion: 'Control absoluto del sistema. Gestiona cuadrilleros, roles y configuración.',
     color: 'bg-morado text-white',
     chip: 'bg-morado/10 text-morado border border-morado/30',

@@ -22,11 +22,12 @@ import PestanaPublicar from '../components/PestanaPublicar'
 import { LeyendaConflictos } from '../components/PanelConflictos'
 import { AvisoBloqueo, EstadoGuardado } from '../components/AvisoBloqueo'
 import { Page, Cargando, Modal, Alerta, Toast, Segmentado } from '../components/ui'
+import Icono from '../components/Icono'
 
 const PESTANAS = [
-  { id: 'tramos', label: 'Tramos', icono: '🗺️' },
-  { id: 'turnos', label: 'Turnos', icono: '👥' },
-  { id: 'revision', label: 'Revisión', icono: '🔎' },
+  { id: 'tramos', label: 'Tramos', icono: 'tabler:map' },
+  { id: 'turnos', label: 'Turnos', icono: 'tabler:users' },
+  { id: 'revision', label: 'Revisión', icono: 'tabler:search' },
 ]
 
 export default function ProcesionDetalle() {
@@ -115,10 +116,10 @@ export default function ProcesionDetalle() {
       <div className="flex items-start justify-between gap-4 mb-5 flex-wrap">
         <div className="min-w-0">
           <Link to="/procesiones" className="text-sm text-slate-500 hover:text-morado mb-1 inline-block">
-            ← Volver a procesiones
+            <Icono i="tabler:arrow-left" /> Volver a procesiones
           </Link>
           <h1 className="font-serif text-2xl font-bold text-morado flex items-center gap-3 flex-wrap">
-            <span className={esLetra ? 'font-serif' : ''}>{tipo.icono}</span>
+            <Icono i={tipo.icono} className={esLetra ? 'font-serif' : ''} />
             {procesion.nombre}
             <span className={`chip ${estado.chip}`}>{estado.nombre}</span>
           </h1>
@@ -131,7 +132,7 @@ export default function ProcesionDetalle() {
                            bg-oro/15 px-3 py-1 text-xs font-semibold text-oro-dark shadow-sm
                            transition hover:bg-oro hover:text-morado-dark"
               >
-                ✏️ Editar datos
+                <Icono i="tabler:pencil" /> Editar datos
               </button>
             )}
           </p>
@@ -190,7 +191,7 @@ export default function ProcesionDetalle() {
         className="mb-5"
         valor={pestana}
         onCambiar={setPestana}
-        opciones={PESTANAS.map((p) => ({ id: p.id, label: <><span>{p.icono}</span> {p.label}</> }))}
+        opciones={PESTANAS.map((p) => ({ id: p.id, label: <><Icono i={p.icono} /> {p.label}</> }))}
       />
 
       <div key={pestana} className="animate-subir">
