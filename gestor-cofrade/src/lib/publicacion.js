@@ -13,8 +13,9 @@
 //  /portal/{clave}: la copia limpia que lee la web (ver lib/portal.js).
 //  Solo existe mientras la web esta visible. Ocultar = borrarla.
 //
-//  Que se publica lo dice el campo  publicado  de cada procesion y
-//  cada ensayo. Cualquier cambio vuelve a generar la copia entera.
+//  Que se publica lo dice el campo  publicado  de cada procesion.
+//  Cualquier cambio vuelve a generar la copia entera. Los ensayos ya
+//  no se publican: aunque un ensayo antiguo siga marcado, no sale.
 // =============================================================
 
 import {
@@ -68,14 +69,8 @@ async function leerTodo(col) {
 }
 
 async function leerPublicados() {
-  const [procesiones, ensayos] = await Promise.all([
-    leerTodo(COL.PROCESIONES),
-    leerTodo(COL.ENSAYOS),
-  ])
-  return {
-    procesiones: procesiones.filter((p) => p.publicado),
-    ensayos: ensayos.filter((e) => e.publicado),
-  }
+  const procesiones = await leerTodo(COL.PROCESIONES)
+  return { procesiones: procesiones.filter((p) => p.publicado) }
 }
 
 // -------------------------------------------------------------
@@ -85,7 +80,7 @@ async function leerPublicados() {
 async function portalActual() {
   const portal = construirPortal(await leerPublicados())
   if (tamanoAproximado(portal) > TAMANO_MAXIMO) {
-    throw new Error('Hay demasiado publicado a la vez. Quita algún ensayo antiguo.')
+    throw new Error('Hay demasiado publicado a la vez. Retira alguna procesión antigua.')
   }
   return portal
 }
@@ -199,14 +194,6 @@ export async function marcarProcesion(procesion, publicar, todas = []) {
   })
 
   await batch.commit()
-}
-
-export async function marcarEnsayo(ensayo, publicar) {
-  await updateDoc(doc(db, COL.ENSAYOS, ensayo.id), {
-    publicado: publicar,
-    ...(publicar ? { publicado_en: serverTimestamp() } : {}),
-    actualizado: serverTimestamp(),
-  })
 }
 
 // Solo toca el campo info_web: no pisa lo que otro cuadrillero

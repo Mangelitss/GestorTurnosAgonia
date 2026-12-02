@@ -26,6 +26,13 @@ import Icono from './Icono'
 
 const COLS = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' }
 
+// Vistas previas: quien entra, quien cambia de sitio y quien falta
+const RESALTE = {
+  entra: 'ring-2 ring-emerald-500 ring-offset-1',
+  cambia: 'ring-2 ring-sky-500 ring-offset-1',
+  falta: 'ring-2 ring-rojo ring-offset-1 opacity-60 line-through decoration-rojo',
+}
+
 // Tres colores en ciclo: nunca hay dos turnos seguidos del mismo color
 const COLORES_TURNO = [
   { barra: '#D1B514', texto: '#2a0a23' },   // oro
@@ -52,6 +59,7 @@ export default function Trono({
   onBloquearTurno,        // (t) => void
   onSoltarCostalero,      // (id, ref) => void  — arrastrado desde la lista lateral
   onInfoCostalero,        // (persona) => void  — solo en procesiones
+  resaltadas,             // Map clave -> 'entra' | 'cambia' | 'falta' (vistas previas)
 }) {
   const [arrastrando, setArrastrando] = useState(null)
   const [encima, setEncima] = useState(null)
@@ -94,6 +102,7 @@ export default function Trono({
     mapaCalor,
     stats,
     esDestino: encima === claveRef(ref),
+    resalte: resaltadas?.get(claveRef(ref)) || null,
     soloLectura,
     onDragStart: () => iniciarArrastre(ref, persona),
     onDragOver: (e) => { e.preventDefault(); setEncima(claveRef(ref)) },
@@ -361,7 +370,7 @@ function BotonesHueco({ onAnadir, onQuitar }) {
 // =============================================================
 
 function Posicion({
-  numero, persona, conflicto, pref, kg, mapaCalor, stats, esDestino, soloLectura,
+  numero, persona, conflicto, pref, kg, mapaCalor, stats, esDestino, soloLectura, resalte,
   onDragStart, onDragOver, onDragLeave, onDrop, onClickVacio, onQuitar, onBloquear, onInfo,
 }) {
   const enConflicto = !!conflicto
@@ -420,6 +429,7 @@ function Posicion({
       className={`relative flex items-center gap-1.5 px-2 py-1.5 rounded-md border text-xs transition-all duration-200 group
                   hover:-translate-y-px hover:shadow-md
                   ${estiloCalor ? '' : estilo} ${esDestino ? 'ring-2 ring-oro scale-[1.03]' : ''}
+                  ${resalte ? RESALTE[resalte] : ''}
                   ${!soloLectura && !persona.bloqueado ? 'cursor-move' : ''}`}
       style={estiloCalor || undefined}
       title={
