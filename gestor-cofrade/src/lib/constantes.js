@@ -27,7 +27,7 @@ export const PIEZAS = {
   trono: {
     id: 'trono',
     nombre: 'Trono',
-    icono: '✝️',
+    icono: 'tabler:cross',
     varas: VARAS,
     porSeccion: COSTALEROS_POR_SECCION,
     peso: PESO_TRONO_KG,
@@ -39,7 +39,7 @@ export const PIEZAS = {
   cruz: {
     id: 'cruz',
     nombre: 'Cruz Guía',
-    icono: '✚',
+    icono: 'tabler:cross-filled',
     varas: VARAS_CRUZ,
     porSeccion: COSTALEROS_POR_SECCION_CRUZ,
     peso: PESO_CRUZ_KG,
@@ -71,7 +71,7 @@ export const TIPOS_PROCESION = {
     id: 'extraordinaria',
     nombre: 'Procesión Extraordinaria',
     corto: 'Extraordinaria',
-    icono: '⚙️',
+    icono: 'tabler:star',
     campoCenso: null,   // entra todo el censo
     campoCruz: null,
   },
@@ -79,8 +79,8 @@ export const TIPOS_PROCESION = {
 
 // --- FASES DEL RECORRIDO ---
 export const FASES = {
-  ida: { id: 'ida', nombre: 'Ida', icono: '→' },
-  regreso: { id: 'regreso', nombre: 'Regreso', icono: '←' },
+  ida: { id: 'ida', nombre: 'Ida', icono: 'tabler:arrow-right' },
+  regreso: { id: 'regreso', nombre: 'Regreso', icono: 'tabler:arrow-left' },
 }
 
 // --- HOMBRO PREFERIDO ---

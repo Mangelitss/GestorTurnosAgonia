@@ -3,6 +3,7 @@
 // =============================================================
 
 import { LISTA_ALGORITMOS } from '../lib/constantes'
+import Icono from './Icono'
 
 export default function SelectorAlgoritmo({ valor, onCambiar }) {
   return (
@@ -44,7 +45,7 @@ export default function SelectorAlgoritmo({ valor, onCambiar }) {
                 <ul className="mt-2.5 space-y-1">
                   {a.detalle.map((d, i) => (
                     <li key={i} className="text-[11px] text-slate-500 flex gap-1.5">
-                      <span className="text-oro-dark">▸</span>
+                      <span className="text-oro-dark"><Icono i="tabler:chevron-right" /></span>
                       <span>{d}</span>
                     </li>
                   ))}
@@ -94,7 +95,7 @@ function EsquemaAlgoritmo({ id }) {
         )}
       </div>
       <p className="text-[10px] text-slate-400 text-center mt-2">
-        ↓ hacia el trono
+        <Icono i="tabler:arrow-down" /> hacia el trono
       </p>
     </div>
   )

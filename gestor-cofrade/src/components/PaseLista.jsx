@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom'
 import { normalizar } from '../lib/censo'
 import { Modal } from './ui'
 import { diferencias, recalculoMinimo, recalculoTotal } from '../lib/paseLista'
+import Icono from './Icono'
 
 function useEnLinea() {
   const [enLinea, setEnLinea] = useState(() => navigator.onLine !== false)
@@ -139,7 +140,7 @@ export default function PaseLista({
                                       : 'border-slate-300 text-transparent'
                                   }`}
                     >
-                      ✓
+                      <Icono i="tabler:check" />
                     </span>
                     <span className="flex-1 min-w-0 truncate text-base font-medium text-slate-800">{a.nombre}</span>
                     <span className="text-xs text-slate-400 tabular-nums shrink-0">{a.altura} cm</span>

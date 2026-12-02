@@ -1,4 +1,4 @@
-# Puesta en marcha — Gestor Cofrade v2
+# Puesta en marcha — Gestor Turnos v2
 
 Guía paso a paso. Sigue el orden y en 15 minutos lo tienes funcionando.
 
@@ -63,7 +63,7 @@ const firebaseConfig = {
 
 ---
 
-## 6. Crear TU licencia de administrador supremo
+## 6. Crear TU licencia de Admin
 
 Como todavía no hay ningún cuadrillero, hay que crear la primera licencia desde
 la consola. Las siguientes ya las generarás desde la propia aplicación.
@@ -118,7 +118,7 @@ Se abrirá <http://localhost:5173>
 1. Pulsa **ACTIVAR LICENCIA**
 2. Introduce `AGON-2026-0001`
 3. Rellena tu **nombre**, tus **apellidos**, correo y contraseña
-4. Ya estás dentro como 👑 **Administrador supremo**
+4. Ya estás dentro como **Admin**
 
 ---
 
@@ -144,7 +144,7 @@ Se abrirá <http://localhost:5173>
 
 | Rol | Nivel | Qué puede hacer |
 |-----|-------|-----------------|
-| 👑 **Administrador supremo** | 100 | Todo. Gestiona roles, límite de cuadrilleros y configuración. Nadie puede desactivarlo ni cambiarle el rol. |
+| **Admin** | 100 | Todo. Gestiona roles, límite de cuadrilleros y configuración. Nadie puede desactivarlo ni cambiarle el rol. |
 | **Cuadrillero mayor** (`admin`) | 75 | Todo el tercio: censo completo (incluido borrar e importar), procesiones, ensayos, calendario y dar de alta cuadrilleros. |
 | **Cuadrillero** | 50 | Censo (ver y editar, no borrar), procesiones, ensayos y calendario. |
 | **Solo consulta** | 10 | Ver la información sin poder modificar nada. |

@@ -11,12 +11,13 @@ import { Page, StatCard, Cargando } from '../components/ui'
 import { TIPOS_PROCESION } from '../lib/constantes'
 import { fechaBonita } from '../lib/calendario'
 import { P } from '../lib/roles'
+import Icono from '../components/Icono'
 
 // Accesos principales del dashboard
 const ACCESOS = [
   {
     to: '/censo',
-    icono: '👥',
+    icono: 'tabler:users',
     titulo: 'Censo de Costaleros',
     texto: 'Da de alta, edita y organiza la ficha de cada costalero del tercio.',
     color: 'from-morado to-morado-light',
@@ -24,7 +25,7 @@ const ACCESOS = [
   },
   {
     to: '/procesiones',
-    icono: '✝️',
+    icono: 'tabler:cross',
     titulo: 'Procesiones y Tramos',
     texto: 'Configura el recorrido, los tramos y genera los cuadrantes de turnos.',
     color: 'from-oro-dark to-oro',
@@ -32,7 +33,7 @@ const ACCESOS = [
   },
   {
     to: '/ensayos',
-    icono: '📋',
+    icono: 'tabler:clipboard-list',
     titulo: 'Ensayos',
     texto: 'Organiza los ensayos y las cuadrillas de prueba antes de la salida.',
     color: 'from-sky-800 to-sky-600',
@@ -144,10 +145,10 @@ export default function Dashboard() {
         <>
           {/* --- Estadisticas --- */}
           <div className="escalonar grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <StatCard icono="👥" valor={stats.total} etiqueta="Costaleros en el censo" color="morado" />
+            <StatCard icono="tabler:users" valor={stats.total} etiqueta="Costaleros en el censo" color="morado" />
             <StatCard icono="M" valor={stats.miercoles} etiqueta="Apuntados Miércoles Santo" color="oro" letra />
             <StatCard icono="V" valor={stats.viernes} etiqueta="Apuntados Viernes Santo" color="azul" letra />
-            <StatCard icono="📜" valor={stats.procesiones} etiqueta="Procesiones creadas" color="verde" />
+            <StatCard icono="tabler:file-text" valor={stats.procesiones} etiqueta="Procesiones creadas" color="verde" />
           </div>
 
           {/* --- Accesos principales --- */}
@@ -164,12 +165,12 @@ export default function Dashboard() {
                               flex items-center justify-center text-2xl mb-4
                               group-hover:scale-110 transition-transform duration-300 ease-posarse`}
                 >
-                  {a.icono}
+                  <Icono i={a.icono} />
                 </div>
                 <h3 className="font-serif text-lg font-bold text-morado mb-1.5">{a.titulo}</h3>
                 <p className="text-slate-500 text-sm leading-relaxed">{a.texto}</p>
                 <p className="text-oro-dark text-sm font-semibold mt-4 group-hover:translate-x-1.5 transition-transform duration-300 ease-posarse">
-                  Entrar →
+                  Entrar <Icono i="tabler:arrow-right" />
                 </p>
               </Link>
             ))}
@@ -202,7 +203,7 @@ export default function Dashboard() {
                         className="flex items-center gap-3 p-3 rounded-lg border border-slate-200
                                    hover:border-oro hover:bg-oro/5 hover:translate-x-1 transition-all duration-300 ease-posarse"
                       >
-                        <span className="text-xl">{tipo.icono}</span>
+                        <Icono i={tipo.icono} className="text-xl" />
                         <div className="flex-1 min-w-0">
                           <p className="font-semibold text-sm text-slate-800 truncate">
                             {p.nombre || tipo.nombre}

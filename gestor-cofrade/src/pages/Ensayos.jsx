@@ -14,6 +14,7 @@ import { resumen } from '../lib/cuadrante'
 import { P } from '../lib/roles'
 import { useAuth } from '../context/AuthContext'
 import { Page, PageHeader, Cargando, Vacio, Modal, Alerta, Toast } from '../components/ui'
+import Icono from '../components/Icono'
 
 export default function Ensayos() {
   const { puede } = useAuth()
@@ -78,7 +79,7 @@ export default function Ensayos() {
 
   const eliminar = async (e) => {
     const aviso = e.evento_id
-      ? `¿BORRAR definitivamente el ensayo del ${fechaBonita(e.fecha_iso)}?\n\n⚠️ Se borrará TAMBIÉN su convocatoria del calendario.\n\nEsta acción no se puede deshacer.`
+      ? `¿BORRAR definitivamente el ensayo del ${fechaBonita(e.fecha_iso)}?\n\nAtención: se borrará TAMBIÉN su convocatoria del calendario.\n\nEsta acción no se puede deshacer.`
       : `¿BORRAR definitivamente el ensayo del ${fechaBonita(e.fecha_iso)}?\n\nEsta acción no se puede deshacer.`
 
     if (!confirm(aviso)) return
@@ -93,12 +94,12 @@ export default function Ensayos() {
     <Page>
       <PageHeader
         titulo="Ensayos"
-        icono="📋"
+        icono="tabler:clipboard-list"
         subtitulo={`${abiertos.length} abierto(s) · ${archivados.length} archivado(s)`}
       >
         {puedeEditar && (
           <button onClick={() => setModalNuevo(true)} className="btn-oro">
-            ➕ Nuevo ensayo
+            <Icono i="tabler:plus" /> Nuevo ensayo
           </button>
         )}
       </PageHeader>
@@ -108,17 +109,17 @@ export default function Ensayos() {
       ) : ensayos.length === 0 ? (
         <div className="card">
           <Vacio
-            icono="📋"
+            icono="tabler:clipboard-list"
             titulo="Todavía no hay ensayos"
             texto="Crea el primer ensayo o genéralo desde una convocatoria del calendario."
           >
             <div className="flex gap-2">
               {puedeEditar && (
                 <button onClick={() => setModalNuevo(true)} className="btn-oro">
-                  ➕ Crear ensayo
+                  <Icono i="tabler:plus" /> Crear ensayo
                 </button>
               )}
-              <Link to="/calendario" className="btn-ghost">📅 Ir al calendario</Link>
+              <Link to="/calendario" className="btn-ghost"><Icono i="tabler:calendar" /> Ir al calendario</Link>
             </div>
           </Vacio>
         </div>
@@ -205,7 +206,7 @@ function TarjetaEnsayo({ ensayo, puedeEditar, onArchivar, onReabrir, onBorrar })
           </p>
           {ensayo.evento_id && (
             <p className="text-[11px] text-slate-400 mt-1 flex items-center gap-1">
-              🔗 Unido al calendario
+              <Icono i="tabler:link" /> Unido al calendario
             </p>
           )}
         </div>
@@ -216,11 +217,11 @@ function TarjetaEnsayo({ ensayo, puedeEditar, onArchivar, onReabrir, onBorrar })
       <div className="flex gap-2 mb-4 flex-wrap">
         {ensayo.pase_lista ? (
           <span className="chip bg-emerald-100 text-emerald-800">
-            ✅ {numAsistentes} de {numAsistentes + (ensayo.ausentes?.length || 0)} vinieron
+            <Icono i="tabler:circle-check" /> {numAsistentes} de {numAsistentes + (ensayo.ausentes?.length || 0)} vinieron
           </span>
         ) : (
           <span className="chip bg-morado/10 text-morado">
-            👥 {numAsistentes} asistente{numAsistentes === 1 ? '' : 's'}
+            <Icono i="tabler:users" /> {numAsistentes} asistente{numAsistentes === 1 ? '' : 's'}
           </span>
         )}
         {r ? (
@@ -247,17 +248,17 @@ function TarjetaEnsayo({ ensayo, puedeEditar, onArchivar, onReabrir, onBorrar })
 
       <div className="flex gap-2 flex-wrap">
         <Link to={`/ensayos/${ensayo.id}`} className="btn-morado text-xs flex-1">
-          {archivado ? '👁️ Ver' : '✏️ Abrir'}
+          {archivado ? <><Icono i="tabler:eye" /> Ver</> : <><Icono i="tabler:pencil" /> Abrir</>}
         </Link>
 
         {puedeEditar && !archivado && onArchivar && (
           <button onClick={() => onArchivar(ensayo)} className="btn-ghost text-xs" title="Archivar">
-            📦
+            <Icono i="tabler:archive" />
           </button>
         )}
         {puedeEditar && archivado && onReabrir && (
           <button onClick={() => onReabrir(ensayo)} className="btn-ghost text-xs" title="Reabrir">
-            🔓
+            <Icono i="tabler:lock-open" />
           </button>
         )}
         {puedeEditar && (
@@ -266,7 +267,7 @@ function TarjetaEnsayo({ ensayo, puedeEditar, onArchivar, onReabrir, onBorrar })
             className="btn-ghost text-xs px-2 text-red-500"
             title="Borrar"
           >
-            🗑️
+            <Icono i="tabler:trash" />
           </button>
         )}
       </div>

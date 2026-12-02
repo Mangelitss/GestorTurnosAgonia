@@ -22,6 +22,7 @@ import { preferencia, siglaHombro } from '../lib/hombros'
 import { estadisticasTurno, pesoDe, colorPeso } from '../lib/estadisticas'
 import EstadisticasTurno, { ResumenVara } from './EstadisticasTurno'
 import { TIPO_ARRASTRE } from './PanelCostaleros'
+import Icono from './Icono'
 
 const COLS = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' }
 
@@ -157,7 +158,7 @@ export default function Trono({
                         ? 'Desbloquear a todos los costaleros de este turno'
                         : 'Bloquear a todos los costaleros de este turno'}
                     >
-                      {turnoBloqueado(cuadrante, t) ? '🔓 Desbloquear turno' : '🔒 Bloquear turno'}
+                      {turnoBloqueado(cuadrante, t) ? <><Icono i="tabler:lock-open" /> Desbloquear turno</> : <><Icono i="tabler:lock" /> Bloquear turno</>}
                     </button>
                   )}
                   {!soloLectura && onLimpiarTurno && !turnoBloqueado(cuadrante, t) && (
@@ -167,7 +168,7 @@ export default function Trono({
                                  hover:bg-red-600 hover:border-red-500 hover:text-white transition"
                       title="Vaciar el turno (respeta las posiciones bloqueadas)"
                     >
-                      🧹 Limpiar
+                      <Icono i="tabler:eraser" /> Limpiar
                     </button>
                   )}
                 </div>
@@ -289,7 +290,7 @@ function SeparadorTurno() {
   return (
     <div className="flex items-center gap-3 my-8" aria-hidden="true">
       <div className="flex-1 h-px bg-gradient-to-r from-transparent via-slate-300 to-slate-300" />
-      <span className="text-oro/50 text-lg leading-none">✜</span>
+      <span className="text-oro/50 text-lg leading-none"><Icono i="tabler:cross" /></span>
       <div className="flex-1 h-px bg-gradient-to-l from-transparent via-slate-300 to-slate-300" />
     </div>
   )
@@ -322,11 +323,11 @@ function BarraTrono({ texto = 'T R O N O', pieza = 'trono' }) {
                    rounded-lg py-4 px-6 shadow-inner border-y-2 border-oro/50
                    flex items-center justify-center gap-4`}
       >
-        <span className="text-oro/50 text-lg">✝</span>
+        <span className="text-oro/50 text-lg"><Icono i="tabler:cross" /></span>
         <span className="font-serif text-oro font-bold tracking-[0.4em] text-sm">
           {texto}
         </span>
-        <span className="text-oro/50 text-lg">✝</span>
+        <span className="text-oro/50 text-lg"><Icono i="tabler:cross" /></span>
       </div>
     </div>
   )
@@ -433,7 +434,7 @@ function Posicion({
       </span>
 
       <span className="flex-1 min-w-0 truncate font-medium">
-        {persona.bloqueado && '🔒 '}
+        {persona.bloqueado && <><Icono i="tabler:lock" /> </>}
         {persona.nombre}
         {persona.repetidor && <span className="opacity-60"> (R)</span>}
         {pref && (
@@ -461,7 +462,7 @@ function Posicion({
             className={`px-0.5 rounded hover:bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity ${fondoOscuro ? 'text-white' : 'text-slate-400 hover:text-sky-600'}`}
             title="Ver su orden procesional"
           >
-            ℹ️
+            <Icono i="tabler:info-circle" />
           </button>
         )}
         {!soloLectura && (
@@ -471,7 +472,7 @@ function Posicion({
               className={`px-0.5 rounded hover:bg-black/10 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity ${fondoOscuro ? 'text-white' : 'text-slate-400 hover:text-morado'}`}
               title={persona.bloqueado ? 'Desbloquear' : 'Bloquear en esta posición'}
             >
-              {persona.bloqueado ? '🔓' : '🔒'}
+              <Icono i={persona.bloqueado ? 'tabler:lock-open' : 'tabler:lock'} />
             </button>
             {!persona.bloqueado && (
               <button
@@ -479,7 +480,7 @@ function Posicion({
                 className={`px-0.5 rounded hover:bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity ${fondoOscuro ? 'text-white' : 'text-slate-400 hover:text-red-500'}`}
                 title="Quitar de esta posición"
               >
-                ✕
+                <Icono i="tabler:x" />
               </button>
             )}
           </>

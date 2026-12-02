@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { SECCIONES } from '../lib/constantes'
 import { varasDeTurno } from '../lib/cuadrante'
 import { escalaCalor, RANGO_AVISO_CM, FLEXION_VARA_CM } from '../lib/estadisticas'
+import Icono from './Icono'
 
 // --- Resumen compacto bajo cada vara ---
 export function ResumenVara({ stats, vara, seccion }) {
@@ -57,7 +58,7 @@ export default function EstadisticasTurno({ stats, turno }) {
         onClick={() => setAbierto((a) => !a)}
         className="w-full flex items-center gap-2.5 px-5 py-2.5 hover:bg-slate-50 transition text-left"
       >
-        <span className="text-sm font-semibold text-slate-600">📊 Estadísticas</span>
+        <span className="text-sm font-semibold text-slate-600"><Icono i="tabler:chart-bar" /> Estadísticas</span>
 
         {stats.avisos.length > 0 && (
           <span className="chip bg-amber-100 text-amber-800">
@@ -69,7 +70,7 @@ export default function EstadisticasTurno({ stats, turno }) {
         <span className="text-xs text-slate-400">
           {stats.mediaGeneral.toFixed(0)} cm · {stats.pesoTotal} kg
         </span>
-        <span className="text-slate-400 text-xs">{abierto ? '▾' : '▸'}</span>
+        <span className="text-slate-400 text-xs"><Icono i={abierto ? 'tabler:chevron-down' : 'tabler:chevron-right'} /></span>
       </button>
 
       {abierto && (
@@ -80,7 +81,7 @@ export default function EstadisticasTurno({ stats, turno }) {
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-1">
               {stats.avisos.map((a, i) => (
                 <p key={i} className="text-xs text-amber-900 flex gap-1.5">
-                  <span>⚠️</span>
+                  <span><Icono i="tabler:alert-triangle" /></span>
                   <span>{a.texto}</span>
                 </p>
               ))}
@@ -313,7 +314,7 @@ function EquilibrioVaras({ stats }) {
 
       {difTotal >= 3 && (
         <p className="text-[11px] text-amber-700 mt-1.5 text-center">
-          ⚠️ Las dos varas se llevan {difTotal.toFixed(1)} cm: el trono puede escorarse hacia{' '}
+          <Icono i="tabler:alert-triangle" /> Las dos varas se llevan {difTotal.toFixed(1)} cm: el trono puede escorarse hacia{' '}
           {totalI > totalD ? 'la izquierda' : 'la derecha'}.
         </p>
       )}
