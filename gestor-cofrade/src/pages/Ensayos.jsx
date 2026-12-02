@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  leerEnsayos, archivarEnsayo, reabrirEnsayo, ESTADOS,
+  leerEnsayos, archivarEnsayo, reabrirEnsayo, ESTADOS, esFormatoAntiguo, paseEmpezado,
 } from '../lib/ensayos'
 import { crearEnsayoCompleto, borrarEnsayoCompleto } from '../lib/sincro'
 import { fechaBonita, diaSemana, hoyISO, leerOpciones } from '../lib/calendario'
@@ -189,7 +189,9 @@ function TarjetaEnsayo({ ensayo, puedeEditar, onArchivar, onReabrir, onBorrar })
   const archivado = ensayo.estado === 'archivado'
   const est = ESTADOS[ensayo.estado] || ESTADOS.abierto
   const r = ensayo.cuadrante ? resumen(ensayo.cuadrante) : null
-  const numAsistentes = ensayo.asistentes?.length || 0
+  const antiguo = esFormatoAntiguo(ensayo)
+  const dijeron = ensayo.encuesta?.length || 0
+  const vinieron = ensayo.asistencia?.length || 0
 
   return (
     <div className={`card card-viva p-5 ${archivado ? 'opacity-75' : ''}`}>
@@ -215,14 +217,21 @@ function TarjetaEnsayo({ ensayo, puedeEditar, onArchivar, onReabrir, onBorrar })
 
       {/* Datos rápidos */}
       <div className="flex gap-2 mb-4 flex-wrap">
-        {ensayo.pase_lista ? (
-          <span className="chip bg-emerald-100 text-emerald-800">
-            <Icono i="tabler:circle-check" /> {numAsistentes} de {numAsistentes + (ensayo.ausentes?.length || 0)} vinieron
+        {antiguo ? (
+          <span className="chip bg-amber-100 text-amber-800">
+            <Icono i="tabler:alert-triangle" /> Formato antiguo: bórralo
           </span>
         ) : (
-          <span className="chip bg-morado/10 text-morado">
-            <Icono i="tabler:users" /> {numAsistentes} asistente{numAsistentes === 1 ? '' : 's'}
-          </span>
+          <>
+            <span className="chip bg-morado/10 text-morado" title="Respondieron que sí en la encuesta">
+              <Icono i="tabler:checklist" /> {dijeron} dijeron que sí
+            </span>
+            {paseEmpezado(ensayo) && (
+              <span className="chip bg-rojo/10 text-rojo" title="Asistencia real">
+                <Icono i="tabler:user-check" /> {vinieron} vinieron
+              </span>
+            )}
+          </>
         )}
         {r ? (
           <>

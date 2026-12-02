@@ -1,30 +1,40 @@
 // =============================================================
 //  EDITOR DE UN ENSAYO
-//  Lista de asistencia + generacion y edicion del cuadrante
+//
+//   Encuesta (morado)   ·   Turno   ·   Asistencia real (rojo)
+//
+//  Antes del ensayo se apunta en la encuesta a quien dijo que si y
+//  se hace el turno con ellos. Cuando el turno esta listo se guarda
+//  como "turno de la encuesta", una copia fija que se puede consultar
+//  o recuperar despues.
+//
+//  El dia del ensayo se pasa lista en la asistencia real. El turno
+//  no cambia hasta cerrar el pase: entonces se propone como dejarlo
+//  con los que han venido, tocando lo menos posible.
 // =============================================================
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
-  leerEnsayo, archivarEnsayo, reabrirEnsayo, ESTADOS,
-  comoAsistente, anadirAsistente, quitarAsistente, ordenarAsistentes,
+  leerEnsayo, archivarEnsayo, reabrirEnsayo, ESTADOS, PASE,
+  esFormatoAntiguo, comoPersona, anadirPersona, quitarPersona, estaEn, idsDe,
+  estadoPase, paseEmpezado as paseEmpezadoDe,
+  disponibles, faltan as faltanDe, sinAvisar as sinAvisarDe,
+  turnosPorPersona, sacarDelCuadrante, copiaTurnoEncuesta,
 } from '../lib/ensayos'
+import { hayQueProponer } from '../lib/asistencia'
 import { guardarEnsayoSincronizado } from '../lib/sincro'
 import {
-  generarCuadrante, generarConAvisos, turnosRecomendados, plazasTotales, configPorDefecto,
-  detectarDuplicados, idsColocados, intercambiar, quitarDe, alternarBloqueo,
-  colocarEn, meterEnPrimerHueco, anadirHueco, quitarHueco, anadirTurno,
-  quitarTurno, resumen, huecos, limpiarTurno, contarLimpieza, ocupantes,
-  alternarBloqueoTurno, leerPos,
+  generarConAvisos, configPorDefecto, detectarDuplicados, intercambiar, quitarDe, alternarBloqueo, colocarEn,
+  anadirHueco, quitarHueco, anadirTurno, quitarTurno, resumen, huecos,
+  limpiarTurno, contarLimpieza, ocupantes, alternarBloqueoTurno, leerPos,
+  clonar, claveRef,
 } from '../lib/cuadrante'
 import { completarHuecos } from '../lib/completarHuecos'
-import { apuntadosDelEnsayo, aplicarPaseLista } from '../lib/paseLista'
-import { leerCenso, crearCostalero, costaleroVacio, normalizar } from '../lib/censo'
+import { leerCenso, crearCostalero, normalizar } from '../lib/censo'
 import { fechaBonita, diaSemana, leerOpciones } from '../lib/calendario'
-import { pdfCuadrante, pdfAsistentes } from '../lib/pdf'
-import {
-  VARAS, SECCIONES, OPCIONES_HOMBRO, ALGORITMOS, ALGORITMO_POR_DEFECTO, letraTurno,
-} from '../lib/constantes'
+import { pdfCuadrante, pdfAsistencia } from '../lib/pdf'
+import { ALGORITMOS, ALGORITMO_POR_DEFECTO } from '../lib/constantes'
 import {
   corregirHombros, mapaHombros, clavesMalColocadas, resumenHombros,
 } from '../lib/hombros'
@@ -34,15 +44,21 @@ import { P } from '../lib/roles'
 import { useAuth, nombreConComa } from '../context/AuthContext'
 import { estadisticasTurno, FLEXION_VARA_CM } from '../lib/estadisticas'
 import Trono from '../components/Trono'
-import PanelCostaleros, { ModalCompletar } from '../components/PanelCostaleros'
-import PaseLista, {
-  ModalRecalcular, leerBorrador, guardarBorrador, borrarBorrador,
-} from '../components/PaseLista'
-import SelectorAlgoritmo from '../components/SelectorAlgoritmo'
+import { ModalCompletar } from '../components/PanelCostaleros'
 import { LeyendaCalor } from '../components/EstadisticasTurno'
 import { AvisoBloqueo, EstadoGuardado } from '../components/AvisoBloqueo'
-import { Page, Cargando, Vacio, Modal, Alerta, Toast } from '../components/ui'
+import ListaEncuesta from '../components/ensayo/ListaEncuesta'
+import ListaAsistencia from '../components/ensayo/ListaAsistencia'
+import ModalPropuesta from '../components/ensayo/ModalPropuesta'
+import {
+  ModalGenerar, ModalRellenarHueco, ModalAltaRapida, ModalDatos,
+} from '../components/ensayo/Modales'
+import { Page, Cargando, Vacio, Alerta, Toast } from '../components/ui'
 import Icono from '../components/Icono'
+
+const fechaHora = (iso) => (iso
+  ? new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  : '')
 
 export default function EnsayoDetalle() {
   const { id } = useParams()
@@ -55,17 +71,15 @@ export default function EnsayoDetalle() {
   const [cargando, setCargando] = useState(true)
   const [toast, setToast] = useState(null)
 
-  // Modales
   const [modalGenerar, setModalGenerar] = useState(false)
   const [modalDatos, setModalDatos] = useState(false)
   const [huecoDestino, setHuecoDestino] = useState(null)   // ref del hueco a rellenar
-  const [altaRapida, setAltaRapida] = useState(null)       // nombre tecleado que no existe
-  const [tardon, setTardon] = useState(null)               // asistente añadido con cuadrante ya hecho
+  const [altaRapida, setAltaRapida] = useState(null)       // { nombre, lista: 'encuesta' | 'asistencia' }
   const [mapaCalor, setMapaCalor] = useState(false)
-  const [paseAbierto, setPaseAbierto] = useState(false)
-  const [marcas, setMarcas] = useState(() => new Set())    // ids marcados al pasar lista
-  const [recalculo, setRecalculo] = useState(null)         // datos para recalcular el trono
-  const [vistaCompletar, setVistaCompletar] = useState(null)
+  const [propuesta, setPropuesta] = useState(null)         // datos para ModalPropuesta
+  const [completar, setCompletar] = useState(null)         // { conRepetidores }
+  const [viendoEncuesta, setViendoEncuesta] = useState(false)
+  const [abiertas, setAbiertas] = useState(null)           // { encuesta, asistencia }
 
   const avisar = (mensaje, tipo = 'exito') => setToast({ mensaje, tipo })
 
@@ -81,6 +95,12 @@ export default function EnsayoDetalle() {
         setEnsayo(e)
         setCenso(c)
         setLugares(ops.lugares)
+
+        // Antes del ensayo se trabaja con la encuesta; el dia del ensayo,
+        // con la asistencia. En pantalla grande, las dos a la vez.
+        const ancho = window.innerWidth >= 1600
+        const empezado = paseEmpezadoDe(e)
+        setAbiertas({ encuesta: ancho || !empezado, asistencia: ancho || empezado })
       } catch (err) {
         console.error(err)
         avisar('No se ha podido cargar el ensayo.', 'error')
@@ -99,8 +119,10 @@ export default function EnsayoDetalle() {
     [id, ensayo?.evento_id]
   )
 
+  const antiguo = esFormatoAntiguo(ensayo)
+
   const {
-    soloLectura: bloqueado, bloqueo, comprobando,
+    soloLectura: bloqueado, bloqueo,
     sinGuardar, guardando, ultimoGuardado,
     cambiar, guardarAhora, forzarEntrada, reintentar,
   } = useEdicionProtegida({
@@ -112,11 +134,11 @@ export default function EnsayoDetalle() {
     datos: ensayo,
     setDatos: setEnsayo,
     guardarEnServidor,
-    activo: !!ensayo && ensayo.estado !== 'archivado',
+    activo: !!ensayo && ensayo.estado !== 'archivado' && !antiguo,
   })
 
   const archivado = ensayo?.estado === 'archivado'
-  const soloLectura = archivado || bloqueado
+  const soloLectura = archivado || bloqueado || antiguo
 
   const guardar = useCallback(async (cambios, mensaje) => {
     if (cambios) cambiar(cambios)
@@ -125,32 +147,37 @@ export default function EnsayoDetalle() {
     else if (r && !r.ok) avisar('No se ha podido guardar.', 'error')
   }, [cambiar, guardarAhora])
 
-  // Cambios del cuadrante: se guardan solos a los pocos segundos
+  // Cambios del turno: se guardan solos a los pocos segundos
   const setCuadranteLocal = (nuevo) => cambiar({ cuadrante: nuevo })
 
   // --- Datos derivados ---
-  const asistentes = ensayo?.asistentes || []
-  const ausentes = ensayo?.ausentes || []
+  const encuesta = ensayo?.encuesta || []
+  const asistencia = ensayo?.asistencia || []
   const cuadrante = ensayo?.cuadrante || null
   const config = ensayo?.config || configPorDefecto()
+  const algoritmo = ensayo?.algoritmo || ALGORITMO_POR_DEFECTO
+  const turnoEncuesta = ensayo?.turno_encuesta || null
+  const estado = estadoPase(ensayo)
+  const paseEmpezado = estado !== PASE.SIN_EMPEZAR
+  const paseCerrado = estado === PASE.CERRADO
 
-  const { conflictivas, detalle: duplicados } = useMemo(
-    () => (cuadrante ? detectarDuplicados(cuadrante) : { conflictivas: new Set(), detalle: [] }),
-    [cuadrante]
-  )
+  // Con quien se hace el turno ahora mismo
+  const pool = useMemo(() => (ensayo ? disponibles(ensayo) : []), [ensayo])
+  const idsPool = useMemo(() => idsDe(pool), [pool])
+  const turnos = useMemo(() => turnosPorPersona(cuadrante), [cuadrante])
+  const sinColocar = useMemo(() => pool.filter((p) => !turnos[p.costalero_id]), [pool, turnos])
 
-  // Índice del censo, para consultar preferencias de hombro
   const censoPorId = useMemo(() => {
     const m = {}
     censo.forEach((c) => { m[c.id] = c })
     return m
   }, [censo])
 
-  // --- Hombros ---
-  const hombros = useMemo(
-    () => (cuadrante ? mapaHombros(cuadrante, censoPorId) : {}),
-    [cuadrante, censoPorId]
+  const { conflictivas, detalle: duplicados } = useMemo(
+    () => (cuadrante ? detectarDuplicados(cuadrante) : { conflictivas: new Set(), detalle: [] }),
+    [cuadrante]
   )
+  const hombros = useMemo(() => (cuadrante ? mapaHombros(cuadrante, censoPorId) : {}), [cuadrante, censoPorId])
   const malHombro = useMemo(
     () => (cuadrante ? clavesMalColocadas(cuadrante, censoPorId) : new Set()),
     [cuadrante, censoPorId]
@@ -168,297 +195,232 @@ export default function EnsayoDetalle() {
     return m
   }, [conflictivas, malHombro])
 
-  const colocados = useMemo(
-    () => (cuadrante ? idsColocados(cuadrante) : new Set()),
-    [cuadrante]
-  )
-
   const stats = useMemo(() => (cuadrante ? resumen(cuadrante) : null), [cuadrante])
 
-  const sinColocar = useMemo(
-    () => asistentes.filter((a) => !colocados.has(a.costalero_id)),
-    [asistentes, colocados]
-  )
-
-  // --- Lista lateral ---
-  const idsAusentes = useMemo(() => new Set(ausentes.map((a) => a.costalero_id)), [ausentes])
-
-  const apuntados = useMemo(
-    () => apuntadosDelEnsayo({ asistentes, ausentes }),
-    [asistentes, ausentes]
-  )
-
-  // El panel trabaja con filas tipo censo (c.id)
-  const filasPanel = useMemo(
-    () => apuntados.map((a) => ({ ...censoPorId[a.costalero_id], ...a, id: a.costalero_id })),
-    [apuntados, censoPorId]
-  )
-
-  const asignaciones = useMemo(() => {
-    const m = {}
-    if (cuadrante) {
-      ocupantes(cuadrante).forEach(({ ref, p }) => {
-        if (!p.costalero_id) return
-        ;(m[p.costalero_id] ||= []).push({ pieza: 'trono', turno: cuadrante[ref.t].id })
-      })
-    }
-    return m
-  }, [cuadrante])
-
-  const filtrosEnsayo = useMemo(() => [
-    { id: 'todos', label: 'Todos', cumple: () => true },
-    { id: 'presentes', label: 'Presentes', cumple: (_, c) => !idsAusentes.has(c.id) },
-    { id: 'sin', label: 'Sin asignar', cumple: (a, c) => a.length === 0 && !idsAusentes.has(c.id) },
-    { id: 'ausentes', label: 'Ausentes', cumple: (_, c) => idsAusentes.has(c.id) },
-    { id: 'varios', label: 'Más de un turno', cumple: (a) => a.length > 1 },
-  ], [idsAusentes])
-
-  // =============================================================
-  //  PASAR LISTA
-  // =============================================================
-
-  const abrirPase = () => {
-    // Si se quedo a medias, sigue donde iba. Si ya se paso, parte de lo marcado.
-    const inicio = leerBorrador(id)
-      || (ensayo.pase_lista ? new Set(asistentes.map((a) => a.costalero_id)) : new Set())
-    setMarcas(inicio)
-    setPaseAbierto(true)
-  }
-
-  const alternarMarca = (idCostalero, valor) => {
-    setMarcas((m) => {
-      const nueva = new Set(m)
-      const poner = valor === undefined ? !nueva.has(idCostalero) : valor
-      if (poner) nueva.add(idCostalero)
-      else nueva.delete(idCostalero)
-      guardarBorrador(id, nueva)
-      return nueva
+  // En la consulta del turno de la encuesta, quien falta se ve tachado
+  const faltanIds = useMemo(() => idsDe(ensayo ? faltanDe(ensayo) : []), [ensayo])
+  const resaltadasEncuesta = useMemo(() => {
+    const m = new Map()
+    if (!turnoEncuesta || !paseEmpezado) return m
+    ocupantes(turnoEncuesta.cuadrante).forEach(({ ref, p }) => {
+      if (faltanIds.has(p.costalero_id)) m.set(claveRef(ref), 'falta')
     })
+    return m
+  }, [turnoEncuesta, paseEmpezado, faltanIds])
+
+  const sePuedeColocar = (idCostalero) =>
+    !soloLectura && !!cuadrante && !viendoEncuesta && idsPool.has(idCostalero)
+
+  // =============================================================
+  //  ENCUESTA
+  // =============================================================
+
+  const anadirAEncuesta = (costalero) => {
+    const persona = comoPersona(costalero)
+    if (estaEn(encuesta, persona.costalero_id)) return avisar('Ya está en la encuesta.', 'error')
+    cambiar({ encuesta: anadirPersona(encuesta, persona) })
+    avisar(cuadrante && !paseCerrado
+      ? `${persona.nombre} añadido. Está sin colocar: arrástralo al turno o usa «Completar huecos».`
+      : `${persona.nombre} añadido a la encuesta.`)
   }
 
-  // No se espera a la nube: con un corte de conexion el guardado se
-  // queda en cola y se envia al volver, sin parar el ensayo.
-  const cerrarLista = (presentes) => {
-    const { cambios, bloqueadosFuera } = aplicarPaseLista({ ...ensayo, asistentes, ausentes }, presentes)
-    borrarBorrador(id)
-    setPaseAbierto(false)
-    guardar(cambios)
+  const quitarDeEncuesta = (p) => {
+    const colocado = !paseCerrado && !!turnos[p.costalero_id]
+    const texto = colocado
+      ? `¿Quitar a ${p.nombre} de la encuesta?\n\nTambién saldrá del turno (Turno ${turnos[p.costalero_id].join(', ')}).`
+      : `¿Quitar a ${p.nombre} de la encuesta?`
+    if (!confirm(texto)) return
+    const cambios = { encuesta: quitarPersona(encuesta, p.costalero_id) }
+    if (colocado) cambios.cuadrante = sacarDelCuadrante(cuadrante, p.costalero_id)
+    cambiar(cambios)
+  }
 
-    const pendientes = cambios.asistentes.some(
-      (a) => cambios.cuadrante && !idsColocados(cambios.cuadrante).has(a.costalero_id)
-    )
-    if (cambios.cuadrante && (pendientes || huecos(cambios.cuadrante).length > 0)) {
-      setRecalculo({
-        cuadrante: cambios.cuadrante,
-        asistentes: cambios.asistentes,
-        ausentes: cambios.ausentes,
-        bloqueadosFuera,
-      })
-    } else {
-      avisar(`Lista pasada: ${cambios.asistentes.length} presentes, ${cambios.ausentes.length} ausentes.`)
+  // =============================================================
+  //  PASE DE LISTA
+  // =============================================================
+
+  const empezarPase = () => {
+    cambiar({ pase: { estado: PASE.EN_CURSO, cerrado_en: null } })
+    setAbiertas((a) => ({ ...a, asistencia: true }))
+  }
+
+  // Abre la propuesta si hay algo que cambiar en el turno
+  const proponer = (presentes, titulo, intro) => {
+    if (!cuadrante || !hayQueProponer(cuadrante, presentes)) return false
+    setPropuesta({ titulo, intro, base: cuadrante, presentes })
+    return true
+  }
+
+  const marcar = (persona, presente) => {
+    const sorpresa = !estaEn(encuesta, persona.costalero_id)
+    if (!presente && sorpresa
+      && !confirm(`${persona.nombre} llegó sin avisar.\n\n¿Quitarlo de la asistencia?`)) return
+
+    const nueva = presente
+      ? anadirPersona(asistencia, persona)
+      : quitarPersona(asistencia, persona.costalero_id)
+    cambiar({ asistencia: nueva })
+
+    // Con el pase cerrado, cada llegada o salida se trata una a una
+    if (paseCerrado) {
+      const hecho = proponer(
+        nueva,
+        presente ? `Ha llegado ${persona.nombre}` : `${persona.nombre} ya no está`,
+        presente
+          ? `${persona.nombre} ha llegado con el pase de lista cerrado. Así podría entrar en el turno.`
+          : `${persona.nombre} sale del turno. Así se podría cubrir su sitio.`,
+      )
+      if (!hecho) avisar(presente ? `${persona.nombre} ha llegado.` : `${persona.nombre} quitado de la asistencia.`)
     }
   }
 
-  const haLlegado = (persona) => {
-    const presentes = new Set(asistentes.map((a) => a.costalero_id))
-    presentes.add(persona.costalero_id)
-    cerrarLista(presentes)
-  }
+  const llegaSinAvisar = (costalero) => marcar(comoPersona(costalero), true)
 
-  const aplicarRecalculo = (nuevo, mensaje) => {
-    setRecalculo(null)
-    guardar({ cuadrante: nuevo }, mensaje)
-  }
+  const cerrarPase = () => {
+    const f = faltanDe(ensayo).length
+    const s = sinAvisarDe(ensayo).length
+    if (!confirm(`¿Cerrar el pase de lista?\n\nHan venido ${asistencia.length}${f ? `, faltan ${f}` : ''}${s ? ` y ${s} sin avisar` : ''}.`)) return
 
-  // --- Arrastrar desde la lista lateral ---
-  const opSoltarCostalero = (idCostalero, ref) => {
-    const persona = asistentes.find((a) => a.costalero_id === idCostalero)
-    if (!persona || !cuadrante) return
-    const actual = leerPos(cuadrante, ref)
-    if (actual?.costalero_id === idCostalero) return
-    if (actual?.bloqueado) return avisar('Esa posición está bloqueada.', 'error')
-
-    const enEsteTurno = ocupantes(cuadrante).some(
-      (x) => x.ref.t === ref.t && x.p.costalero_id === idCostalero
+    guardar({ pase: { estado: PASE.CERRADO, cerrado_en: new Date().toISOString() } })
+    const hecho = proponer(
+      asistencia,
+      'Pase de lista cerrado',
+      `Han venido ${asistencia.length}${f ? `, faltan ${f}` : ''}${s ? ` y ${s} llegaron sin avisar` : ''}. Así se podría dejar el turno con los que hay.`,
     )
-    if (enEsteTurno) return avisar(`${persona.nombre} ya está en este turno.`, 'error')
-    if (actual && !confirm(`¿Sustituir a ${actual.nombre} por ${persona.nombre}?`)) return
-
-    const otros = asignaciones[idCostalero] || []
-    const r = colocarEn(cuadrante, ref, otros.length ? { ...persona, repetidor: true } : persona)
-    if (r.error) return avisar(r.error, 'error')
-    setCuadranteLocal(r.cuadrante)
-    if (otros.length) avisar(`${persona.nombre} ya estaba en Turno ${otros.map((a) => a.turno).join(', ')}.`, 'info')
+    if (!hecho) avisar(cuadrante ? 'Pase cerrado. El turno no necesita cambios.' : 'Pase cerrado. Ya puedes hacer el turno con los que han venido.')
   }
 
-  const prepararCompletar = (conRepetidores) => {
+  const reabrirPase = () => {
+    if (!confirm('¿Volver a pasar lista?\n\nEl turno no cambia. Al cerrar de nuevo el pase te propondré los cambios.')) return
+    cambiar({ pase: { estado: PASE.EN_CURSO, cerrado_en: null } })
+  }
+
+  const aplicarPropuesta = (nuevo, opcion) => {
+    const extra = propuesta?.extra || {}
+    setPropuesta(null)
+    guardar({ cuadrante: nuevo, ...extra }, `${opcion.titulo}: turno actualizado.`)
+  }
+
+  // =============================================================
+  //  TURNO DE LA ENCUESTA
+  // =============================================================
+
+  const guardarTurnoEncuesta = () => {
     if (!cuadrante) return
-    const vistos = new Set()
-    const repetidores = conRepetidores
-      ? ocupantes(cuadrante)
-        .map((x) => x.p)
-        .filter((p) => p.costalero_id && !p.repetidor)
-        .filter((p) => censoPorId[p.costalero_id]?.puede_repetir !== false)
-        .filter((p) => !vistos.has(p.costalero_id) && vistos.add(p.costalero_id))
-      : []
-    setVistaCompletar(completarHuecos(cuadrante, sinColocar, { censoPorId, repetidores }))
+    if (turnoEncuesta && !confirm(
+      `Ya hay un turno de la encuesta guardado (${fechaHora(turnoEncuesta.guardado_en)}).\n\n¿Sustituirlo por el turno actual?`
+    )) return
+    guardar({ turno_encuesta: copiaTurnoEncuesta(ensayo) }, 'Turno de la encuesta guardado.')
   }
 
-  // =============================================================
-  //  ASISTENCIA
-  // =============================================================
+  const volverATurnoEncuesta = () => {
+    if (!turnoEncuesta) return
+    if (!confirm('¿Volver al turno de la encuesta?\n\nSustituirá al turno actual.')) return
+    setViendoEncuesta(false)
 
-  const apuntar = async (costalero) => {
-    const nuevo = comoAsistente(costalero)
-    const lista = anadirAsistente(asistentes, nuevo)
-    if (lista === asistentes) { avisar('Ese costalero ya está apuntado.', 'error'); return }
+    const extra = { config: turnoEncuesta.config, algoritmo: turnoEncuesta.algoritmo }
+    const base = clonar(turnoEncuesta.cuadrante)
 
-    // Llega sin estar apuntado mientras se pasa lista: queda presente
-    if (paseAbierto) {
-      guardar({ asistentes: lista })
-      alternarMarca(nuevo.costalero_id, true)
+    if (paseCerrado && hayQueProponer(base, asistencia)) {
+      setPropuesta({
+        titulo: 'Volver al turno de la encuesta',
+        intro: 'Se recupera el turno de la encuesta y se ajusta a los que han venido de verdad.',
+        base,
+        presentes: asistencia,
+        extra,
+        textoCancelar: 'Cancelar, seguir con el turno actual',
+      })
       return
     }
-
-    await guardar({ asistentes: lista })
-
-    // Si ya hay cuadrante, preguntamos qué hacer con el que llega tarde
-    if (cuadrante) setTardon(nuevo)
-    else avisar(`${costalero.nombre} apuntado.`)
-  }
-
-  const desapuntar = async (a) => {
-    if (!confirm(`¿Quitar a ${a.nombre} de la lista de asistencia?`)) return
-
-    const lista = quitarAsistente(asistentes, a.costalero_id)
-    const cambios = { asistentes: lista }
-
-    // Si estaba colocado, lo sacamos también del cuadrante
-    if (cuadrante && colocados.has(a.costalero_id)) {
-      const c = JSON.parse(JSON.stringify(cuadrante))
-      c.forEach((turno) =>
-        VARAS.forEach((v) =>
-          SECCIONES.forEach((s) => {
-            const arr = turno.varas[v][s]
-            arr.forEach((p, i) => {
-              if (p?.costalero_id === a.costalero_id) arr[i] = null
-            })
-          })
-        )
-      )
-      cambios.cuadrante = c
-    }
-
-    await guardar(cambios, `${a.nombre} quitado de la lista.`)
-  }
-
-  // El que llega tarde: hueco libre o regenerar
-  const resolverTardon = async (accion) => {
-    const persona = tardon
-    setTardon(null)
-    if (!persona) return
-
-    if (accion === 'hueco') {
-      const r = meterEnPrimerHueco(cuadrante, persona)
-      if (r.error) { avisar(r.error, 'error'); return }
-      await guardar({ cuadrante: r.cuadrante }, `${persona.nombre} colocado en el primer hueco libre.`)
-    } else if (accion === 'regenerar') {
-      const nuevo = generarCuadrante([...asistentes], {
-        numTurnos: cuadrante.length,
-        config,
-        algoritmo: ensayo?.algoritmo || ALGORITMO_POR_DEFECTO,
-        cuadranteAnterior: cuadrante,
-        censoPorId,
-        rellenarConAnterior: true,    // si falta gente, entran repetidores
-      })
-      await guardar({ cuadrante: nuevo }, 'Cuadrante regenerado con el nuevo asistente.')
-    } else {
-      avisar(`${persona.nombre} apuntado, pendiente de colocar.`)
-    }
+    guardar({ cuadrante: base, ...extra }, 'Has vuelto al turno de la encuesta.')
   }
 
   // =============================================================
-  //  CUADRANTE
+  //  TURNO
   // =============================================================
 
-  const generar = async ({ numTurnos, config: cfg, algoritmo }) => {
-    const { cuadrante: generado, avisos } = generarConAvisos(asistentes, {
+  const generar = async ({ numTurnos, config: cfg, algoritmo: alg }) => {
+    const { cuadrante: generado, avisos } = generarConAvisos(pool, {
       numTurnos,
       config: cfg,
-      algoritmo,
+      algoritmo: alg,
       cuadranteAnterior: cuadrante,   // respeta los bloqueos
       censoPorId,
       rellenarConAnterior: true,      // si falta gente, entran repetidores
     })
-
-    // Corrección de hombros justo después de generar
     const rh = corregirHombros(generado, censoPorId)
-
     setModalGenerar(false)
 
     const partes = []
     const repetidores = ocupantes(rh.cuadrante).filter((x) => x.p.repetidor).length
     if (repetidores) partes.push(`${repetidores} repetidor(es)`)
-    if (avisos.length) {
-      const faltan = avisos.reduce((n, a) => n + a.faltan, 0)
-      partes.push(`faltan ${faltan} por cubrir`)
-    }
+    if (avisos.length) partes.push(`faltan ${avisos.reduce((n, a) => n + a.faltan, 0)} por cubrir`)
     if (rh.corregidos) partes.push(`${rh.corregidos} hombro(s) corregidos`)
     if (rh.sinResolver.length) partes.push(`${rh.sinResolver.length} hombro(s) sin resolver`)
 
     await guardar(
-      { cuadrante: rh.cuadrante, config: cfg, algoritmo },
-      partes.length
-        ? `Cuadrante generado con el ${ALGORITMOS[algoritmo].nombre} · ${partes.join(' · ')}.`
-        : `Cuadrante generado con el ${ALGORITMOS[algoritmo].nombre}.`
+      { cuadrante: rh.cuadrante, config: cfg, algoritmo: alg },
+      `Turno generado con el ${ALGORITMOS[alg].nombre}${partes.length ? ` · ${partes.join(' · ')}` : ''}.`
     )
   }
 
-  const opIntercambiar = (a, b) => {
-    const r = intercambiar(cuadrante, a, b)
+  const conResultado = (r) => {
     if (r.error) return avisar(r.error, 'error')
     setCuadranteLocal(r.cuadrante)
   }
 
-  const opQuitar = (ref) => {
-    const r = quitarDe(cuadrante, ref)
+  const opIntercambiar = (a, b) => conResultado(intercambiar(cuadrante, a, b))
+  const opQuitar = (ref) => conResultado(quitarDe(cuadrante, ref))
+  const opBloquear = (ref) => conResultado(alternarBloqueo(cuadrante, ref))
+  const opAnadirHueco = (t, vara, seccion) => setCuadranteLocal(anadirHueco(cuadrante, t, vara, seccion))
+  const opQuitarHueco = (t, vara, seccion) => conResultado(quitarHueco(cuadrante, t, vara, seccion))
+  const opAnadirTurno = () => setCuadranteLocal(anadirTurno(cuadrante, config))
+  const opQuitarTurno = () => conResultado(quitarTurno(cuadrante))
+
+  // Coloca a alguien en un puesto. Si venia del censo y no estaba en
+  // la lista con la que se trabaja, se apunta tambien a esa lista.
+  const colocar = (persona, ref, { preguntar = true } = {}) => {
+    if (!cuadrante) return
+    const actual = leerPos(cuadrante, ref)
+    if (actual?.costalero_id === persona.costalero_id) return
+    if (actual?.bloqueado) return avisar('Esa posición está bloqueada.', 'error')
+
+    const enEsteTurno = ocupantes(cuadrante).some(
+      (x) => x.ref.t === ref.t && x.p.costalero_id === persona.costalero_id
+    )
+    if (enEsteTurno) return avisar(`${persona.nombre} ya está en este turno.`, 'error')
+    if (preguntar && actual && !confirm(`¿Sustituir a ${actual.nombre} por ${persona.nombre}?`)) return
+
+    const otros = turnos[persona.costalero_id] || []
+    const r = colocarEn(cuadrante, ref, otros.length ? { ...persona, repetidor: true } : persona)
     if (r.error) return avisar(r.error, 'error')
-    setCuadranteLocal(r.cuadrante)
+
+    const cambios = { cuadrante: r.cuadrante }
+    if (!idsPool.has(persona.costalero_id)) {
+      if (paseCerrado) cambios.asistencia = anadirPersona(asistencia, persona)
+      else cambios.encuesta = anadirPersona(encuesta, persona)
+    }
+    cambiar(cambios)
+    if (otros.length) avisar(`${persona.nombre} ya estaba en Turno ${otros.join(', ')}: entra como repetidor.`, 'info')
   }
 
-  const opBloquear = (ref) => {
-    const r = alternarBloqueo(cuadrante, ref)
-    if (r.error) return avisar(r.error, 'error')
-    setCuadranteLocal(r.cuadrante)
+  const opSoltarCostalero = (idCostalero, ref) => {
+    const persona = pool.find((p) => p.costalero_id === idCostalero)
+    if (persona) colocar(persona, ref)
   }
 
-  const opColocar = (persona) => {
-    if (!huecoDestino) return
-    const r = colocarEn(cuadrante, huecoDestino, persona)
+  const opElegirParaHueco = (elegido) => {
+    const ref = huecoDestino
     setHuecoDestino(null)
-    if (r.error) return avisar(r.error, 'error')
-    setCuadranteLocal(r.cuadrante)
-  }
-
-  const opAnadirHueco = (t, vara, seccion) => {
-    setCuadranteLocal(anadirHueco(cuadrante, t, vara, seccion))
-  }
-
-  const opQuitarHueco = (t, vara, seccion) => {
-    const r = quitarHueco(cuadrante, t, vara, seccion)
-    if (r.error) return avisar(r.error, 'error')
-    setCuadranteLocal(r.cuadrante)
+    const c = censoPorId[elegido.costalero_id]
+    colocar(c ? comoPersona(c) : elegido, ref, { preguntar: false })
   }
 
   const opRevisarHombros = () => {
     if (!cuadrante) return
     const r = corregirHombros(cuadrante, censoPorId)
-
-    if (!r.corregidos && !r.sinResolver.length) {
-      return avisar('Todos los costaleros llevan el hombro correcto.')
-    }
+    if (!r.corregidos && !r.sinResolver.length) return avisar('Todos los costaleros llevan el hombro correcto.')
     if (r.corregidos) setCuadranteLocal(r.cuadrante)
-
     const partes = []
     if (r.corregidos) partes.push(`${r.corregidos} corregido(s)`)
     if (r.sinResolver.length) partes.push(`${r.sinResolver.length} sin resolver`)
@@ -467,40 +429,40 @@ export default function EnsayoDetalle() {
 
   const opLimpiarTurno = (t) => {
     const { quitables, bloqueados } = contarLimpieza(cuadrante, t)
-
     if (!quitables) {
       return avisar(
-        bloqueados
-          ? 'Todas las posiciones ocupadas de ese turno están bloqueadas.'
-          : 'Ese turno ya está vacío.',
+        bloqueados ? 'Todas las posiciones ocupadas de ese turno están bloqueadas.' : 'Ese turno ya está vacío.',
         'error'
       )
     }
-
-    const texto = bloqueados
-      ? `¿Vaciar el Turno ${cuadrante[t].id}?\n\nSe quitarán ${quitables} costalero(s).\n${bloqueados} bloqueado(s) se mantendrán.`
-      : `¿Vaciar el Turno ${cuadrante[t].id}?\n\nSe quitarán ${quitables} costalero(s).`
-
+    const texto = `¿Vaciar el Turno ${cuadrante[t].id}?\n\nSe quitarán ${quitables} costalero(s).`
+      + (bloqueados ? `\n${bloqueados} bloqueado(s) se mantendrán.` : '')
     if (!confirm(texto)) return
-
     const r = limpiarTurno(cuadrante, t)
     setCuadranteLocal(r.cuadrante)
     avisar(`Turno ${cuadrante[t].id} vaciado: ${r.quitados} quitado(s)${r.conservados ? `, ${r.conservados} conservado(s)` : ''}.`)
   }
 
-  const opAnadirTurno = () => setCuadranteLocal(anadirTurno(cuadrante, config))
-
-  const opQuitarTurno = () => {
-    const r = quitarTurno(cuadrante)
-    if (r.error) return avisar(r.error, 'error')
-    setCuadranteLocal(r.cuadrante)
-  }
+  // --- Completar huecos con los que no tienen puesto ---
+  const vistaCompletar = useMemo(() => {
+    if (!completar || !cuadrante) return null
+    const vistos = new Set()
+    const repetidores = completar.conRepetidores
+      ? ocupantes(cuadrante)
+        .map((x) => x.p)
+        .filter((p) => p.costalero_id && !p.repetidor)
+        .filter((p) => censoPorId[p.costalero_id]?.puede_repetir !== false)
+        .filter((p) => !vistos.has(p.costalero_id) && vistos.add(p.costalero_id))
+      : []
+    return completarHuecos(cuadrante, sinColocar, { censoPorId, repetidores })
+  }, [completar, cuadrante, sinColocar, censoPorId])
 
   // =============================================================
   //  ALTA RAPIDA AL CENSO
   // =============================================================
 
   const crearYApuntar = async (datos) => {
+    const destino = altaRapida?.lista
     try {
       const nuevoId = await crearCostalero(datos)
       const costalero = { id: nuevoId, ...datos }
@@ -508,8 +470,8 @@ export default function EnsayoDetalle() {
         normalizar(a.nombre).localeCompare(normalizar(b.nombre))
       ))
       setAltaRapida(null)
-      await apuntar(costalero)
-      avisar(`${datos.nombre} añadido al censo y apuntado.`)
+      if (destino === 'asistencia') llegaSinAvisar(costalero)
+      else anadirAEncuesta(costalero)
     } catch (e) {
       console.error(e)
       avisar('No se ha podido crear el costalero.', 'error')
@@ -540,64 +502,70 @@ export default function EnsayoDetalle() {
   // =============================================================
 
   if (cargando) return <Page><Cargando texto="Cargando ensayo…" /></Page>
-  if (!ensayo) return null
+  if (!ensayo || !abiertas) return null
 
   const est = ESTADOS[ensayo.estado] || ESTADOS.abierto
-  const plazas = plazasTotales(config)
-  const faltan = cuadrante ? stats.libres : 0
+  const faltanPlazas = cuadrante ? stats.libres : 0
+  const origen = paseCerrado ? 'los que han venido' : 'los de la encuesta'
+  const alternar = (lista) => setAbiertas((a) => ({ ...a, [lista]: !a[lista] }))
 
   return (
     <Page>
       {/* ---------- CABECERA ---------- */}
-      <div className="flex items-start justify-between gap-4 mb-6 flex-wrap">
-        <div>
-          <Link to="/ensayos" className="text-sm text-slate-500 hover:text-morado mb-1 inline-block">
+      <div className="flex items-start justify-between gap-4 mb-5 flex-wrap">
+        <div className="min-w-0">
+          <Link to="/ensayos" className="text-sm text-slate-500 hover:text-morado mb-1 inline-flex items-center gap-1">
             <Icono i="tabler:arrow-left" /> Volver a ensayos
           </Link>
-          <h1 className="font-serif text-2xl font-bold text-morado flex items-center gap-3">
+          <h1 className="font-serif text-2xl font-bold text-morado flex items-center gap-3 flex-wrap">
             <Icono i="tabler:clipboard-list" /> Ensayo del {fechaBonita(ensayo.fecha_iso)}
             <span className={`chip ${est.chip}`}>{est.nombre}</span>
           </h1>
-          <p className="text-slate-500 text-sm mt-1">
-            {diaSemana(ensayo.fecha_iso)} · {ensayo.hora} · {ensayo.lugar}
+          <p className="text-slate-500 text-sm mt-1 flex items-center gap-3 flex-wrap">
+            <span className="inline-flex items-center gap-1.5">
+              <Icono i="tabler:clock" /> {diaSemana(ensayo.fecha_iso)} · {ensayo.hora}
+            </span>
+            <span className="inline-flex items-center gap-1.5"><Icono i="tabler:map-pin" /> {ensayo.lugar}</span>
             {!soloLectura && (
               <button
                 onClick={() => setModalDatos(true)}
-                className="ml-2 text-oro-dark hover:underline text-xs"
+                className="inline-flex items-center gap-1.5 rounded-full border border-oro
+                           bg-oro/15 px-3 py-1 text-xs font-semibold text-oro-dark shadow-sm
+                           transition hover:bg-oro hover:text-morado-dark"
               >
-                editar datos
+                <Icono i="tabler:pencil" /> Editar datos
               </button>
             )}
           </p>
           {ensayo.evento_id && (
-            <Link
-              to="/calendario"
-              className="text-xs text-slate-400 hover:text-morado mt-1 inline-flex items-center gap-1"
-            >
+            <Link to="/calendario" className="text-xs text-slate-400 hover:text-morado mt-1 inline-flex items-center gap-1">
               <Icono i="tabler:link" /> Unido a una convocatoria del calendario
             </Link>
           )}
         </div>
 
-        <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
           <EstadoGuardado
             sinGuardar={sinGuardar}
             guardando={guardando}
             ultimoGuardado={ultimoGuardado}
             onGuardar={() => guardar(null, 'Cambios guardados.')}
           />
-          {!soloLectura && apuntados.length > 0 && (
-            <button onClick={abrirPase} className="btn-oro text-xs">
-              <Icono i="tabler:circle-check" /> Pasar lista
+          <button onClick={() => pdfCuadrante(ensayo, cuadrante, 'Turno real')} className="btn-ghost text-xs" disabled={!cuadrante}>
+            <Icono i="tabler:file-type-pdf" /> PDF turno
+          </button>
+          {turnoEncuesta && (
+            <button onClick={() => pdfCuadrante(ensayo, turnoEncuesta.cuadrante, 'Turno de la encuesta')} className="btn-ghost text-xs">
+              <Icono i="tabler:file-type-pdf" /> PDF encuesta
             </button>
           )}
-          <button onClick={() => pdfAsistentes(ensayo, asistentes, ausentes)} className="btn-ghost text-xs">
-            <Icono i="tabler:clipboard-list" /> PDF asistentes
+          <button
+            onClick={() => pdfAsistencia(ensayo, { encuesta, asistencia, paseEmpezado })}
+            className="btn-ghost text-xs"
+          >
+            <Icono i="tabler:file-type-pdf" /> PDF asistencia
           </button>
-          <button onClick={() => pdfCuadrante(ensayo, cuadrante)} className="btn-ghost text-xs">
-            <Icono i="tabler:file-type-pdf" /> PDF cuadrante
-          </button>
-          {puede(P.ENSAYOS_EDITAR) && (
+          {puede(P.ENSAYOS_EDITAR) && !antiguo && (
             <button onClick={cambiarEstado} className="btn-ghost text-xs">
               {archivado ? <><Icono i="tabler:lock-open" /> Reabrir</> : <><Icono i="tabler:archive" /> Archivar</>}
             </button>
@@ -605,7 +573,6 @@ export default function EnsayoDetalle() {
         </div>
       </div>
 
-      {/* ---------- AVISO DE BLOQUEO ---------- */}
       <AvisoBloqueo
         bloqueo={bloqueo}
         onForzar={async () => {
@@ -618,187 +585,106 @@ export default function EnsayoDetalle() {
         }}
       />
 
-      {ensayo.notas && (
-        <div className="mb-5">
-          <Alerta tipo="info">{ensayo.notas}</Alerta>
-        </div>
-      )}
-
-      {archivado && (
-        <div className="mb-5">
-          <Alerta tipo="aviso">
-            Este ensayo está <b>archivado</b> y no se puede modificar.
-            Púlsalo en «Reabrir» si necesitas seguir trabajando en él.
-          </Alerta>
-        </div>
-      )}
-
       {/* ---------- AVISOS ---------- */}
-      {ausentes.length > 0 && (
-        <div className="mb-5">
+      <div className="space-y-3 mb-5 empty:hidden">
+        {antiguo && (
           <Alerta tipo="aviso">
-            <details>
-              <summary className="cursor-pointer">
-                <b>{ausentes.length} apuntado{ausentes.length === 1 ? '' : 's'}</b> no {ausentes.length === 1 ? 'ha' : 'han'} venido.
-                Pulsa para ver quién.
-              </summary>
-              <p className="mt-1.5">{ausentes.map((a) => a.nombre).join(' · ')}</p>
-            </details>
+            Este ensayo es del <b>formato antiguo</b>, de antes de separar la encuesta y la asistencia.
+            Se puede ver, pero no editar. Bórralo desde la lista de ensayos y créalo de nuevo.
           </Alerta>
-        </div>
-      )}
-
-      {duplicados.length > 0 && (
-        <div className="mb-5">
+        )}
+        {archivado && (
+          <Alerta tipo="aviso">
+            Este ensayo está <b>archivado</b> y no se puede modificar. Pulsa «Reabrir» si necesitas seguir trabajando en él.
+          </Alerta>
+        )}
+        {ensayo.notas && <Alerta tipo="info">{ensayo.notas}</Alerta>}
+        {duplicados.length > 0 && (
           <Alerta tipo="error">
             <b>Hay {duplicados.length} costalero(s) duplicados en el mismo turno:</b>
             <ul className="mt-1.5 space-y-0.5">
               {duplicados.map((d, i) => (
-                <li key={i}>
-                  • {d.nombre} aparece {d.veces} veces en el Turno {d.turno}
-                </li>
+                <li key={i}>{d.nombre} aparece {d.veces} veces en el Turno {d.turno}</li>
               ))}
             </ul>
           </Alerta>
-        </div>
-      )}
+        )}
+      </div>
 
-      {cuadrante && faltan > 0 && (
-        <div className="mb-5">
-          <Alerta tipo="aviso">
-            Faltan <b>{faltan} costalero(s)</b> para completar todas las posiciones
-            {sinColocar.length > 0 && ` · Tienes ${sinColocar.length} asistente(s) sin colocar`}.
-          </Alerta>
-        </div>
-      )}
+      {/* ---------- CUERPO: encuesta · turno · asistencia ---------- */}
+      <div className="flex flex-col md:flex-row gap-4 items-stretch md:items-start">
+        <ListaEncuesta
+          ensayo={ensayo}
+          censo={censo}
+          censoPorId={censoPorId}
+          turnos={turnos}
+          paseEmpezado={paseEmpezado}
+          sePuedeColocar={sePuedeColocar}
+          editable={!soloLectura}
+          abierto={abiertas.encuesta}
+          onAlternar={() => alternar('encuesta')}
+          onAnadir={anadirAEncuesta}
+          onNoExiste={(nombre) => setAltaRapida({ nombre, lista: 'encuesta' })}
+          onQuitar={quitarDeEncuesta}
+        />
 
-      {/* ---------- CUERPO ---------- */}
-      <div className="grid grid-cols-1 xl:grid-cols-[320px_1fr] gap-6 items-start">
+        <main className="flex-1 min-w-0 max-md:order-last space-y-4">
+          {/* ---- Turno de la encuesta ---- */}
+          <BarraTurnoEncuesta
+            turnoEncuesta={turnoEncuesta}
+            hayCuadrante={!!cuadrante}
+            viendo={viendoEncuesta}
+            soloLectura={soloLectura}
+            onGuardar={guardarTurnoEncuesta}
+            onConsultar={() => setViendoEncuesta((v) => !v)}
+            onVolver={volverATurnoEncuesta}
+          />
 
-        {/* ---- Columna de asistencia ---- */}
-        <div className="card p-5 xl:sticky xl:top-6">
-          <h2 className="font-serif text-base font-bold text-morado mb-1">
-            Lista de asistencia
-          </h2>
-          <p className="text-xs text-slate-500 mb-4">
-            {asistentes.length} apuntado(s)
-            {cuadrante && ` · ${sinColocar.length} sin colocar`}
-          </p>
-
-          {!soloLectura && (
-            <BuscadorCostaleros
-              censo={censo}
-              yaApuntados={new Set(apuntados.map((a) => a.costalero_id))}
-              onElegir={apuntar}
-              onNoExiste={(nombre) => setAltaRapida(nombre)}
+          {viendoEncuesta && turnoEncuesta ? (
+            <ConsultaTurnoEncuesta
+              turnoEncuesta={turnoEncuesta}
+              censoPorId={censoPorId}
+              resaltadas={resaltadasEncuesta}
+              faltan={paseEmpezado ? faltanIds.size : null}
+              mapaCalor={mapaCalor}
+              onMapaCalor={() => setMapaCalor((m) => !m)}
+              onCerrar={() => setViendoEncuesta(false)}
             />
-          )}
-
-          <div className="mt-4 space-y-1 max-h-[420px] overflow-y-auto pr-1">
-            {asistentes.length === 0 ? (
-              <p className="text-sm text-slate-400 text-center py-8">
-                Todavía no hay nadie apuntado.
-              </p>
-            ) : (
-              ordenarAsistentes(asistentes).map((a) => {
-                const colocado = colocados.has(a.costalero_id)
-                return (
-                  <div
-                    key={a.costalero_id}
-                    className={`flex items-center gap-2 px-2.5 py-1.5 rounded text-sm group
-                                ${colocado ? 'bg-slate-50' : 'bg-amber-50 border border-amber-200'}`}
-                  >
-                    <span className="flex-1 min-w-0 truncate font-medium text-slate-700">
-                      {a.nombre}
-                    </span>
-                    <span className="text-xs text-slate-400 tabular-nums shrink-0">
-                      {a.altura} cm
-                    </span>
-                    {!colocado && cuadrante && (
-                      <span className="text-[10px] text-amber-600 shrink-0" title="Sin colocar"><Icono i="tabler:point-filled" /></span>
-                    )}
-                    {!soloLectura && (
-                      <button
-                        onClick={() => desapuntar(a)}
-                        className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition shrink-0"
-                        title="Quitar de la lista"
-                      >
-                        <Icono i="tabler:x" />
-                      </button>
-                    )}
-                  </div>
-                )
-              })
-            )}
-          </div>
-
-          {/* Generar */}
-          {!soloLectura && (
-            <div className="mt-5 pt-4 border-t border-slate-200">
-              <button
-                onClick={() => setModalGenerar(true)}
-                disabled={asistentes.length === 0}
-                className="btn-morado w-full"
-              >
-                {cuadrante ? <><Icono i="tabler:refresh" /> Regenerar turnos</> : <><Icono i="tabler:settings" /> Generar turnos</>}
-              </button>
-              {asistentes.length > 0 && (
-                <p className="text-xs text-slate-400 mt-2 text-center">
-                  {asistentes.length} asistentes · {plazas} plazas por turno
-                  <br />
-                  Recomendado: {turnosRecomendados(asistentes.length, config)} turno(s)
-                </p>
-              )}
-              {cuadrante && (
-                <p className="text-[11px] text-slate-400 mt-2 text-center leading-relaxed">
-                  Las posiciones <Icono i="tabler:lock" /> bloqueadas se mantienen al regenerar.
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* ---- Columna del trono ---- */}
-        <div className="flex items-start gap-4 min-w-0">
-        <div className="flex-1 min-w-0">
-          {!cuadrante ? (
+          ) : !cuadrante ? (
             <div className="card">
               <Vacio
-                icono="tabler:settings"
-                titulo="Todavía no hay turnos generados"
-                texto={
-                  asistentes.length === 0
-                    ? 'Apunta primero a los costaleros que han venido al ensayo.'
-                    : 'Pulsa «Generar turnos» para repartir a los asistentes por altura de hombro.'
-                }
+                icono="tabler:users-group"
+                titulo="Todavía no hay turno"
+                texto={pool.length === 0
+                  ? (paseCerrado
+                    ? 'Marca en la asistencia real a los que han venido para poder hacer el turno.'
+                    : 'Apunta en la encuesta a quienes respondieron que sí vendrían.')
+                  : `Genera el turno automáticamente con ${origen} (${pool.length}) y luego ajústalo a mano.`}
               >
-                {!soloLectura && asistentes.length > 0 && (
+                {!soloLectura && pool.length > 0 && (
                   <button onClick={() => setModalGenerar(true)} className="btn-oro">
-                    <Icono i="tabler:settings" /> Generar turnos
+                    <Icono i="tabler:wand" /> Generar turnos
                   </button>
                 )}
               </Vacio>
             </div>
           ) : (
             <>
-              {/* Barra de control del cuadrante */}
-              <div className="card p-3 mb-4 flex items-center justify-between flex-wrap gap-3">
-                <div className="flex items-center gap-3 text-sm">
+              {/* ---- Barra de control ---- */}
+              <div className="card p-3 flex items-center justify-between flex-wrap gap-3">
+                <div className="flex items-center gap-2 text-sm flex-wrap">
                   <span className="chip bg-morado/10 text-morado">
                     {stats.turnos} turno{stats.turnos === 1 ? '' : 's'}
                   </span>
-                  <span className="text-slate-500">
-                    {stats.ocupadas}/{stats.plazas} plazas
+                  <span className="text-slate-500">{stats.ocupadas}/{stats.plazas} plazas</span>
+                  <span className={`chip ${paseCerrado ? 'bg-rojo/10 text-rojo' : 'bg-morado/10 text-morado'}`}>
+                    Con {origen}
                   </span>
-                  {stats.bloqueadas > 0 && (
-                    <span className="chip bg-morado/10 text-morado">
-                      <Icono i="tabler:lock" /> {stats.bloqueadas}
-                    </span>
+                  {sinColocar.length > 0 && (
+                    <span className="chip bg-amber-100 text-amber-800">{sinColocar.length} sin colocar</span>
                   )}
-                  {duplicados.length > 0 && (
-                    <span className="chip bg-red-100 text-red-700 animate-pulse-fast">
-                      <Icono i="tabler:alert-triangle" /> {duplicados.length} duplicado(s)
-                    </span>
+                  {stats.bloqueadas > 0 && (
+                    <span className="chip bg-morado/10 text-morado"><Icono i="tabler:lock" /> {stats.bloqueadas}</span>
                   )}
                   {statsHombro?.mal > 0 && (
                     <span className="chip bg-red-100 text-red-700 animate-pulse-fast">
@@ -815,25 +701,42 @@ export default function EnsayoDetalle() {
                   >
                     {mapaCalor ? <><Icono i="tabler:flame" /> Mapa de peso: ON</> : <><Icono i="tabler:flame-off" /> Mapa de peso</>}
                   </button>
-
                   {!soloLectura && (
-                  <>
-                    <button onClick={opRevisarHombros} className="btn-ghost text-xs">
-                      <Icono i="tabler:barbell" /> Comprobar hombros
-                    </button>
-                    <button onClick={opAnadirTurno} className="btn-ghost text-xs">
-                      + Turno
-                    </button>
-                    <button onClick={opQuitarTurno} className="btn-ghost text-xs">
-                      − Turno
-                    </button>
-                  </>
+                    <>
+                      <button onClick={opRevisarHombros} className="btn-ghost text-xs">
+                        <Icono i="tabler:barbell" /> Comprobar hombros
+                      </button>
+                      <button
+                        onClick={() => setCompletar({ conRepetidores: false })}
+                        disabled={huecos(cuadrante).length === 0}
+                        className="btn-ghost text-xs"
+                        title={huecos(cuadrante).length ? 'Mete en los huecos a los que no tienen puesto' : 'No hay huecos libres'}
+                      >
+                        <Icono i="tabler:layout-grid-add" /> Completar huecos
+                      </button>
+                      <button onClick={opAnadirTurno} className="btn-ghost text-xs">
+                        <Icono i="tabler:plus" /> Turno
+                      </button>
+                      <button onClick={opQuitarTurno} className="btn-ghost text-xs">
+                        <Icono i="tabler:minus" /> Turno
+                      </button>
+                      <button onClick={() => setModalGenerar(true)} className="btn-morado text-xs" disabled={!pool.length}>
+                        <Icono i="tabler:refresh" /> Regenerar
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
 
+              {faltanPlazas > 0 && (
+                <Alerta tipo="aviso">
+                  Faltan <b>{faltanPlazas} costalero(s)</b> para completar todas las posiciones
+                  {sinColocar.length > 0 && ` · hay ${sinColocar.length} sin colocar`}.
+                </Alerta>
+              )}
+
               {mapaCalor && (
-                <div className="card p-3 mb-4">
+                <div className="card p-3">
                   <LeyendaCalor stats={estadisticasTurno(cuadrante[0], 'trono')} />
                   <p className="text-[11px] text-slate-500 mt-2">
                     La vara flexiona unos {FLEXION_VARA_CM} cm. Quien esté por debajo de esa
@@ -861,71 +764,67 @@ export default function EnsayoDetalle() {
               />
             </>
           )}
-        </div>
+        </main>
 
-        <PanelCostaleros
-          apuntados={filasPanel}
-          asignaciones={asignaciones}
+        <ListaAsistencia
+          ensayo={ensayo}
+          censo={censo}
           censoPorId={censoPorId}
-          nombrePieza="Trono"
-          puedeArrastrar={!soloLectura && !!cuadrante}
-          puedeCompletar={!!cuadrante && huecos(cuadrante).length > 0}
-          soloLectura={soloLectura}
-          onCompletar={prepararCompletar}
-          filtros={filtrosEnsayo}
-          ausentes={idsAusentes}
-          onHaLlegado={soloLectura ? null : haLlegado}
-          abiertoInicial={window.innerWidth >= 1700}
+          turnos={turnos}
+          sePuedeColocar={sePuedeColocar}
+          editable={!soloLectura}
+          abierto={abiertas.asistencia}
+          onAlternar={() => alternar('asistencia')}
+          onEmpezar={empezarPase}
+          onMarcar={marcar}
+          onSinAvisar={llegaSinAvisar}
+          onNoExiste={(nombre) => setAltaRapida({ nombre, lista: 'asistencia' })}
+          onCerrarPase={cerrarPase}
+          onReabrirPase={reabrirPase}
         />
-        </div>
       </div>
 
       {/* ---------- MODALES ---------- */}
 
-      <PaseLista
-        abierto={paseAbierto}
-        apuntados={apuntados}
-        marcas={marcas}
-        buscador={(
-          <BuscadorCostaleros
-            censo={censo}
-            yaApuntados={new Set(apuntados.map((a) => a.costalero_id))}
-            onElegir={apuntar}
-            onNoExiste={(nombre) => setAltaRapida(nombre)}
-          />
-        )}
-        onAlternar={(idCostalero) => alternarMarca(idCostalero)}
-        onCerrar={() => setPaseAbierto(false)}
-        onTerminar={() => cerrarLista(marcas)}
-      />
-
-      <ModalRecalcular
-        datos={recalculo}
+      <ModalPropuesta
+        datos={propuesta}
         config={config}
-        algoritmo={ensayo.algoritmo || ALGORITMO_POR_DEFECTO}
+        algoritmo={algoritmo}
         censoPorId={censoPorId}
-        onCerrar={() => setRecalculo(null)}
-        onAplicar={aplicarRecalculo}
+        onCerrar={() => setPropuesta(null)}
+        onAplicar={aplicarPropuesta}
       />
 
       <ModalCompletar
         resultado={vistaCompletar}
         cuadrante={vistaCompletar?.cuadrante}
         nombrePieza="Trono"
-        onCerrar={() => setVistaCompletar(null)}
+        extra={(
+          <label className="flex items-center gap-2 text-sm text-slate-600 cursor-pointer">
+            <input
+              type="checkbox"
+              className="w-4 h-4 accent-morado"
+              checked={!!completar?.conRepetidores}
+              onChange={(e) => setCompletar({ conRepetidores: e.target.checked })}
+            />
+            Usar también repetidores si no hay gente suficiente
+          </label>
+        )}
+        onCerrar={() => setCompletar(null)}
         onAplicar={() => {
           setCuadranteLocal(vistaCompletar.cuadrante)
           avisar(`${vistaCompletar.colocados.length} costalero(s) colocados.`)
-          setVistaCompletar(null)
+          setCompletar(null)
         }}
       />
 
       <ModalGenerar
         abierto={modalGenerar}
-        numAsistentes={asistentes.length}
+        numAsistentes={pool.length}
+        origen={origen}
         configActual={config}
         turnosActuales={cuadrante?.length}
-        algoritmoActual={ensayo.algoritmo || ALGORITMO_POR_DEFECTO}
+        algoritmoActual={algoritmo}
         hayBloqueos={stats?.bloqueadas > 0}
         onCerrar={() => setModalGenerar(false)}
         onGenerar={generar}
@@ -944,17 +843,11 @@ export default function EnsayoDetalle() {
         candidatos={sinColocar}
         censo={censo}
         onCerrar={() => setHuecoDestino(null)}
-        onElegir={opColocar}
-      />
-
-      <ModalTardon
-        persona={tardon}
-        hayHuecos={cuadrante ? huecos(cuadrante).length > 0 : false}
-        onResolver={resolverTardon}
+        onElegir={opElegirParaHueco}
       />
 
       <ModalAltaRapida
-        nombre={altaRapida}
+        nombre={altaRapida?.nombre}
         onCerrar={() => setAltaRapida(null)}
         onCrear={crearYApuntar}
       />
@@ -965,536 +858,81 @@ export default function EnsayoDetalle() {
 }
 
 // =============================================================
-//  BUSCADOR DE COSTALEROS (lista de asistencia)
+//  BARRA DEL TURNO DE LA ENCUESTA
 // =============================================================
 
-function BuscadorCostaleros({ censo, yaApuntados, onElegir, onNoExiste }) {
-  const [texto, setTexto] = useState('')
-  const [abierto, setAbierto] = useState(false)
-  const cajaRef = useRef(null)
-
-  const q = normalizar(texto)
-  const resultados = useMemo(() => {
-    if (q.length < 2) return []
-    return censo
-      .filter((c) => normalizar(c.nombre).includes(q))
-      .slice(0, 8)
-  }, [censo, q])
-
-  const elegir = (c) => {
-    onElegir(c)
-    setTexto('')
-    setAbierto(false)
-  }
-
-  const enviar = (e) => {
-    e.preventDefault()
-    if (resultados.length === 1) return elegir(resultados[0])
-    if (texto.trim().length >= 3 && resultados.length === 0) {
-      onNoExiste(texto.trim())
-      setTexto('')
-      setAbierto(false)
-    }
-  }
-
+function BarraTurnoEncuesta({ turnoEncuesta, hayCuadrante, viendo, soloLectura, onGuardar, onConsultar, onVolver }) {
   return (
-    <div className="relative" ref={cajaRef}>
-      <form onSubmit={enviar}>
-        <input
-          className="input"
-          value={texto}
-          onChange={(e) => { setTexto(e.target.value); setAbierto(true) }}
-          onFocus={() => setAbierto(true)}
-          placeholder="Escribe un nombre para apuntar…"
-        />
-      </form>
-
-      {abierto && q.length >= 2 && (
-        <div className="absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200
-                        rounded-lg shadow-lg max-h-64 overflow-y-auto">
-          {resultados.length === 0 ? (
-            <div className="p-3">
-              <p className="text-sm text-slate-500 mb-2">
-                No hay nadie con ese nombre en el censo.
-              </p>
-              <button
-                onClick={() => { onNoExiste(texto.trim()); setTexto(''); setAbierto(false) }}
-                className="btn-oro text-xs w-full"
-              >
-                <Icono i="tabler:plus" /> Crear «{texto.trim()}» en el censo
-              </button>
-            </div>
-          ) : (
-            resultados.map((c) => {
-              const apuntado = yaApuntados.has(c.id)
-              return (
-                <button
-                  key={c.id}
-                  onClick={() => !apuntado && elegir(c)}
-                  disabled={apuntado}
-                  className={`w-full text-left px-3 py-2 text-sm border-b border-slate-100 last:border-0
-                              flex items-center gap-2 transition
-                              ${apuntado ? 'opacity-40 cursor-not-allowed' : 'hover:bg-oro/10'}`}
-                >
-                  <span className="flex-1 min-w-0 truncate font-medium">{c.nombre}</span>
-                  <span className="text-xs text-slate-400 shrink-0">{c.altura} cm</span>
-                  {apuntado && <span className="text-xs text-emerald-600 shrink-0"><Icono i="tabler:check" /></span>}
-                </button>
-              )
-            })
-          )}
+    <div className="card p-3 border-morado/20 bg-morado/[0.03] flex items-center justify-between gap-3 flex-wrap">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <span className="w-9 h-9 rounded-lg bg-morado/10 text-morado flex items-center justify-center shrink-0">
+          <Icono i="tabler:bookmark" className="text-lg" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-morado">Turno de la encuesta</p>
+          <p className="text-xs text-slate-500">
+            {turnoEncuesta
+              ? `Guardado el ${fechaHora(turnoEncuesta.guardado_en)}. Es fijo: solo se consulta o se recupera.`
+              : 'Cuando el turno esté listo, guárdalo para poder consultarlo o recuperarlo el día del ensayo.'}
+          </p>
         </div>
-      )}
+      </div>
+      <div className="flex gap-2 flex-wrap">
+        {turnoEncuesta && (
+          <button onClick={onConsultar} className={viendo ? 'btn-morado text-xs' : 'btn-ghost text-xs'}>
+            <Icono i={viendo ? 'tabler:eye-off' : 'tabler:eye'} /> {viendo ? 'Dejar de consultar' : 'Consultar'}
+          </button>
+        )}
+        {turnoEncuesta && !soloLectura && (
+          <button onClick={onVolver} className="btn-ghost text-xs">
+            <Icono i="tabler:arrow-back-up" /> Volver a este turno
+          </button>
+        )}
+        {!soloLectura && (
+          <button onClick={onGuardar} disabled={!hayCuadrante || viendo} className="btn-ghost text-xs">
+            <Icono i="tabler:device-floppy" /> {turnoEncuesta ? 'Guardar de nuevo' : 'Guardar como turno de la encuesta'}
+          </button>
+        )}
+      </div>
     </div>
   )
 }
 
 // =============================================================
-//  MODAL: GENERAR TURNOS
+//  CONSULTA DEL TURNO DE LA ENCUESTA (solo lectura)
 // =============================================================
 
-function ModalGenerar({
-  abierto, numAsistentes, configActual, turnosActuales, algoritmoActual,
-  hayBloqueos, onCerrar, onGenerar,
-}) {
-  const [numTurnos, setNumTurnos] = useState(1)
-  const [config, setConfig] = useState(configPorDefecto())
-  const [algoritmo, setAlgoritmo] = useState(ALGORITMO_POR_DEFECTO)
-
-  useEffect(() => {
-    if (!abierto) return
-    const cfg = configActual || configPorDefecto()
-    setConfig(JSON.parse(JSON.stringify(cfg)))
-    setNumTurnos(turnosActuales || turnosRecomendados(numAsistentes, cfg))
-    setAlgoritmo(algoritmoActual || ALGORITMO_POR_DEFECTO)
-  }, [abierto, configActual, turnosActuales, numAsistentes, algoritmoActual])
-
-  const plazas = plazasTotales(config)
-  const capacidad = plazas * numTurnos
-  const recomendado = turnosRecomendados(numAsistentes, config)
-
-  const setVara = (vara, seccion, valor) => {
-    const n = Math.max(0, Math.min(20, Number(valor) || 0))
-    setConfig((c) => ({ ...c, [vara]: { ...c[vara], [seccion]: n } }))
-  }
-
+function ConsultaTurnoEncuesta({ turnoEncuesta, censoPorId, resaltadas, faltan, mapaCalor, onMapaCalor, onCerrar }) {
   return (
-    <Modal abierto={abierto} onCerrar={onCerrar} titulo="Generar turnos" ancho="max-w-2xl">
-      <div className="space-y-5">
-        <Alerta tipo="info">
-          Los asistentes se repartirán <b>por altura de hombro</b>, de mayor a menor.
-          El Turno A se lleva a los más altos, y dentro de cada turno los más altos van delante.
-        </Alerta>
-
-        {hayBloqueos && (
-          <Alerta tipo="aviso">
-            Hay posiciones <b>bloqueadas</b>. Se mantendrán tal cual están al regenerar.
-          </Alerta>
-        )}
-
-        <SelectorAlgoritmo valor={algoritmo} onCambiar={setAlgoritmo} />
-
-        {/* Turnos */}
-        <div>
-          <label className="label">Número de turnos</label>
-          <div className="flex items-center gap-3">
-            <input
-              type="number" min={1} max={12} className="input w-24"
-              value={numTurnos}
-              onChange={(e) => setNumTurnos(Math.max(1, Number(e.target.value) || 1))}
-            />
-            {numTurnos !== recomendado && (
-              <button
-                onClick={() => setNumTurnos(recomendado)}
-                className="btn-ghost text-xs"
-              >
-                Usar recomendado ({recomendado})
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Estructura */}
-        <div>
-          <label className="label">Costaleros por vara</label>
-          <div className="grid grid-cols-3 gap-3">
-            {VARAS.map((v) => (
-              <div key={v} className="border border-slate-200 rounded-lg p-3">
-                <p className="text-xs font-bold text-morado text-center mb-2.5 uppercase tracking-wide">
-                  {v}
-                </p>
-                {SECCIONES.map((s) => (
-                  <div key={s} className="flex items-center justify-between gap-2 mb-2 last:mb-0">
-                    <span className="text-xs text-slate-500">
-                      {s === 'Detras' ? 'Detrás' : s}
-                    </span>
-                    <input
-                      type="number" min={0} max={20}
-                      className="input w-16 text-center py-1"
-                      value={config[v]?.[s] ?? 0}
-                      onChange={(e) => setVara(v, s, e.target.value)}
-                    />
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-          <button
-            onClick={() => setConfig(configPorDefecto())}
-            className="btn-ghost text-xs mt-2"
-          >
-            Restaurar 6 + 6 estándar
-          </button>
-        </div>
-
-        {/* Resumen */}
-        <div className="bg-slate-50 rounded-lg p-4 grid grid-cols-3 gap-4 text-center">
-          <div>
-            <p className="text-2xl font-bold text-morado">{numAsistentes}</p>
-            <p className="text-xs text-slate-500 mt-0.5">Asistentes</p>
-          </div>
-          <div>
-            <p className="text-2xl font-bold text-morado">{plazas}</p>
-            <p className="text-xs text-slate-500 mt-0.5">Plazas por turno</p>
-          </div>
-          <div>
-            <p className={`text-2xl font-bold ${capacidad < numAsistentes ? 'text-red-600' : 'text-emerald-600'}`}>
-              {capacidad}
-            </p>
-            <p className="text-xs text-slate-500 mt-0.5">Capacidad total</p>
-          </div>
-        </div>
-
-        {capacidad < numAsistentes && (
-          <Alerta tipo="aviso">
-            La capacidad ({capacidad}) es menor que los asistentes ({numAsistentes}).
-            Quedarán <b>{numAsistentes - capacidad}</b> sin colocar.
-          </Alerta>
-        )}
-        {capacidad > numAsistentes && (
-          <Alerta tipo="aviso">
-            Faltan <b>{capacidad - numAsistentes}</b> asistente(s) para llenar todos los turnos.
-            Se completarán con los <b>más bajos del turno anterior</b>, marcados con <b>(R)</b>.
-          </Alerta>
-        )}
-
-        <div className="flex gap-2 justify-end pt-1">
-          <button onClick={onCerrar} className="btn-ghost">Cancelar</button>
-          <button
-            onClick={() => onGenerar({ numTurnos, config, algoritmo })}
-            className="btn-morado"
-          >
-            Generar cuadrante
-          </button>
-        </div>
-      </div>
-    </Modal>
-  )
-}
-
-// =============================================================
-//  MODAL: EL QUE LLEGA TARDE
-// =============================================================
-
-function ModalTardon({ persona, hayHuecos, onResolver }) {
-  if (!persona) return null
-
-  return (
-    <Modal
-      abierto={!!persona}
-      onCerrar={() => onResolver('nada')}
-      titulo="Ya hay un cuadrante generado"
-    >
-      <p className="text-sm text-slate-600 mb-5">
-        Has apuntado a <b className="text-morado">{persona.nombre}</b> y el cuadrante
-        ya estaba hecho. ¿Qué quieres hacer?
-      </p>
-
-      <div className="space-y-2.5">
-        <button
-          onClick={() => onResolver('hueco')}
-          disabled={!hayHuecos}
-          className="w-full text-left p-4 rounded-lg border-2 border-slate-200
-                     hover:border-oro hover:bg-oro/5 transition disabled:opacity-40
-                     disabled:cursor-not-allowed disabled:hover:border-slate-200 disabled:hover:bg-transparent"
-        >
-          <p className="font-semibold text-sm text-slate-800">
-            <Icono i="tabler:map-pin" /> Colocarlo en el primer hueco libre
-          </p>
-          <p className="text-xs text-slate-500 mt-0.5">
-            {hayHuecos
-              ? 'No toca nada de lo ya colocado, solo rellena un hueco.'
-              : 'No queda ningún hueco libre en el cuadrante.'}
-          </p>
-        </button>
-
-        <button
-          onClick={() => onResolver('regenerar')}
-          className="w-full text-left p-4 rounded-lg border-2 border-slate-200
-                     hover:border-oro hover:bg-oro/5 transition"
-        >
-          <p className="font-semibold text-sm text-slate-800">
-            <Icono i="tabler:refresh" /> Regenerar el cuadrante entero
-          </p>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Recalcula todo por altura con la lista completa. Las posiciones bloqueadas se respetan.
-          </p>
-        </button>
-
-        <button
-          onClick={() => onResolver('nada')}
-          className="w-full text-left p-4 rounded-lg border-2 border-slate-200
-                     hover:border-slate-300 transition"
-        >
-          <p className="font-semibold text-sm text-slate-800">
-            <Icono i="tabler:player-pause" /> Dejarlo pendiente de colocar
-          </p>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Se queda en la lista de asistencia y lo colocas tú a mano cuando quieras.
-          </p>
-        </button>
-      </div>
-    </Modal>
-  )
-}
-
-// =============================================================
-//  MODAL: RELLENAR UN HUECO
-// =============================================================
-
-function ModalRellenarHueco({ hueco, candidatos, censo, onCerrar, onElegir }) {
-  const [texto, setTexto] = useState('')
-
-  useEffect(() => { if (hueco) setTexto('') }, [hueco])
-
-  if (!hueco) return null
-
-  const q = normalizar(texto)
-
-  // Primero los asistentes sin colocar, luego el resto del censo
-  const lista = q.length >= 2
-    ? censo
-        .filter((c) => normalizar(c.nombre).includes(q))
-        .slice(0, 10)
-        .map((c) => ({ costalero_id: c.id, nombre: c.nombre, altura: c.altura }))
-    : candidatos
-
-  return (
-    <Modal
-      abierto={!!hueco}
-      onCerrar={onCerrar}
-      titulo={`Turno ${letraTurno(hueco.t)} · ${hueco.vara} · ${hueco.seccion === 'Detras' ? 'Detrás' : hueco.seccion} #${hueco.i + 1}`}
-    >
-      <input
-        className="input mb-4"
-        autoFocus
-        value={texto}
-        onChange={(e) => setTexto(e.target.value)}
-        placeholder="Buscar en todo el censo…"
-      />
-
-      {q.length < 2 && (
-        <p className="text-xs text-slate-500 mb-3">
-          Asistentes que todavía no están colocados:
+    <>
+      <div className="card p-3 border-morado bg-morado text-white flex items-center justify-between gap-3 flex-wrap">
+        <p className="text-sm flex items-center gap-2">
+          <Icono i="tabler:eye" className="text-lg text-oro" />
+          <span>
+            Estás <b>consultando</b> el turno de la encuesta. No cambia nada.
+            {faltan !== null && <> {faltan ? <>Tachados, los <b>{faltan}</b> que faltan.</> : 'Han venido todos.'}</>}
+          </span>
         </p>
-      )}
-
-      <div className="space-y-1 max-h-80 overflow-y-auto">
-        {lista.length === 0 ? (
-          <p className="text-sm text-slate-400 text-center py-8">
-            {q.length >= 2 ? 'Sin resultados.' : 'Todos los asistentes están colocados.'}
-          </p>
-        ) : (
-          lista.map((p) => (
-            <button
-              key={p.costalero_id}
-              onClick={() => onElegir(p)}
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg border border-slate-200
-                         hover:border-oro hover:bg-oro/5 transition text-left"
-            >
-              <span className="flex-1 min-w-0 truncate font-medium text-sm">{p.nombre}</span>
-              <span className="text-xs text-slate-400 shrink-0">{p.altura} cm</span>
-            </button>
-          ))
-        )}
+        <div className="flex gap-2">
+          <button
+            onClick={onMapaCalor}
+            className={`btn text-xs ${mapaCalor ? 'bg-oro text-morado-dark' : 'bg-white/10 text-white hover:bg-white/20'}`}
+          >
+            <Icono i={mapaCalor ? 'tabler:flame' : 'tabler:flame-off'} /> Mapa de peso
+          </button>
+          <button onClick={onCerrar} className="btn text-xs bg-white text-morado hover:bg-oro-light">
+            <Icono i="tabler:x" /> Volver al turno real
+          </button>
+        </div>
       </div>
-    </Modal>
-  )
-}
-
-// =============================================================
-//  MODAL: ALTA RAPIDA EN EL CENSO
-// =============================================================
-
-function ModalAltaRapida({ nombre, onCerrar, onCrear }) {
-  const [f, setF] = useState(costaleroVacio())
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    if (nombre) { setF({ ...costaleroVacio(), nombre }); setError('') }
-  }, [nombre])
-
-  if (!nombre) return null
-
-  const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
-
-  const enviar = (e) => {
-    e.preventDefault()
-    if (!f.nombre.trim()) return setError('El nombre es obligatorio.')
-    const altura = Number(f.altura)
-    if (!altura || altura < 80 || altura > 220) {
-      return setError('La altura de hombro es obligatoria y debe estar entre 80 y 220 cm.')
-    }
-    onCrear({ ...f, nombre: f.nombre.trim(), altura })
-  }
-
-  return (
-    <Modal abierto={!!nombre} onCerrar={onCerrar} titulo="Añadir al censo">
-      <p className="text-sm text-slate-500 mb-5">
-        Esta persona no está en el censo. Rellena sus datos para darla de alta
-        y apuntarla al ensayo. Los campos con * son obligatorios.
-      </p>
-
-      <form onSubmit={enviar} className="space-y-4">
-        <div>
-          <label className="label">Nombre y apellidos *</label>
-          <input
-            className="input" autoFocus value={f.nombre}
-            onChange={(e) => set('nombre', e.target.value)}
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="label">Altura de hombro (cm) *</label>
-            <input
-              type="number" className="input" value={f.altura || ''}
-              onChange={(e) => set('altura', e.target.value)}
-              placeholder="145" min={80} max={220}
-            />
-          </div>
-          <div>
-            <label className="label">Hombro preferido</label>
-            <select
-              className="input" value={f.pref_hombro}
-              onChange={(e) => set('pref_hombro', e.target.value)}
-            >
-              {OPCIONES_HOMBRO.map((o) => (
-                <option key={o} value={o}>{o || 'Indiferente'}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label className="label">Teléfono</label>
-          <input
-            className="input" value={f.telefono}
-            onChange={(e) => set('telefono', e.target.value)}
-            placeholder="600 000 000"
-          />
-        </div>
-
-        <div className="bg-slate-50 rounded-lg p-4 space-y-2.5">
-          <p className="label mb-1">Participación</p>
-          {[
-            ['miercoles_santo', <><Icono i="tabler:candle" /> Sale en Miércoles Santo</>],
-            ['viernes_santo', <><Icono i="tabler:cross" /> Sale en Viernes Santo</>],
-            ['puede_repetir', <><Icono i="tabler:repeat" /> Puede repetir turno</>],
-          ].map(([k, label]) => (
-            <label key={k} className="flex items-center gap-2.5 cursor-pointer">
-              <input
-                type="checkbox" checked={!!f[k]}
-                onChange={(e) => set(k, e.target.checked)}
-                className="w-4 h-4 accent-morado cursor-pointer"
-              />
-              <span className="text-sm text-slate-700">{label}</span>
-            </label>
-          ))}
-        </div>
-
-        {error && <Alerta tipo="error">{error}</Alerta>}
-
-        <div className="flex gap-2 justify-end pt-2">
-          <button type="button" onClick={onCerrar} className="btn-ghost">Cancelar</button>
-          <button type="submit" className="btn-oro">Crear y apuntar</button>
-        </div>
-      </form>
-    </Modal>
-  )
-}
-
-// =============================================================
-//  MODAL: DATOS DEL ENSAYO
-// =============================================================
-
-function ModalDatos({ abierto, ensayo, lugares, onCerrar, onGuardar }) {
-  const [f, setF] = useState({})
-  const vinculado = !!ensayo?.evento_id
-
-  useEffect(() => {
-    if (abierto && ensayo) {
-      setF({
-        fecha_iso: ensayo.fecha_iso,
-        hora: ensayo.hora,
-        lugar: ensayo.lugar,
-        notas: ensayo.notas || '',
-      })
-    }
-  }, [abierto, ensayo])
-
-  const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
-
-  return (
-    <Modal abierto={abierto} onCerrar={onCerrar} titulo="Datos del ensayo">
-      <form
-        onSubmit={(e) => { e.preventDefault(); onGuardar(f) }}
-        className="space-y-4"
-      >
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="label">Día</label>
-            <input
-              type="date" className="input"
-              value={f.fecha_iso || ''} onChange={(e) => set('fecha_iso', e.target.value)}
-            />
-          </div>
-          <div>
-            <label className="label">Hora</label>
-            <input
-              type="time" className="input"
-              value={f.hora || ''} onChange={(e) => set('hora', e.target.value)}
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="label">Lugar</label>
-          <select className="input" value={f.lugar || ''} onChange={(e) => set('lugar', e.target.value)}>
-            {lugares.map((l) => <option key={l} value={l}>{l}</option>)}
-          </select>
-        </div>
-
-        <div>
-          <label className="label">Notas</label>
-          <textarea
-            className="input min-h-[90px] resize-y"
-            value={f.notas || ''} onChange={(e) => set('notas', e.target.value)}
-          />
-        </div>
-
-        {vinculado && (
-          <Alerta tipo="info">
-            Este ensayo está unido a una convocatoria del calendario.
-            Los cambios se aplicarán también allí.
-          </Alerta>
-        )}
-
-        <div className="flex gap-2 justify-end pt-2">
-          <button type="button" onClick={onCerrar} className="btn-ghost">Cancelar</button>
-          <button type="submit" className="btn-morado">Guardar</button>
-        </div>
-      </form>
-    </Modal>
+      <Trono
+        cuadrante={turnoEncuesta.cuadrante}
+        censoPorId={censoPorId}
+        hombros={mapaHombros(turnoEncuesta.cuadrante, censoPorId)}
+        soloLectura
+        mapaCalor={mapaCalor}
+        resaltadas={resaltadas}
+      />
+    </>
   )
 }
