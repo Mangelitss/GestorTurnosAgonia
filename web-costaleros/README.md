@@ -11,13 +11,14 @@ publicado allí, y solo mientras la web esté visible.
 
 ## Qué ve el costalero
 
-Una pestaña por cada cosa publicada: Miércoles, Viernes, extraordinarias y ensayos.
+Una pestaña por cada procesión publicada: Miércoles, Viernes y extraordinarias.
+Los ensayos no se publican.
 En cada una, arriba los avisos, la hora y el lugar de citación, la salida y lo que
 hay que tener en cuenta. Debajo:
 
 | Apartado | Qué muestra |
 |---|---|
-| **Búscate / Lo mío** | Tramo a tramo: cuándo carga, con qué turno y qué pieza, y cuándo descansa con qué cometido. Su puesto exacto en la vara y la nota personal del cuadrillero. En un ensayo, su turno y su puesto. |
+| **Búscate / Lo mío** | Nada más entrar: el buscador arriba y, debajo, el cuadrante turno a turno. Al buscarse: tramo a tramo, cuándo carga, con qué turno y qué pieza, y cuándo descansa con qué cometido; su puesto exacto en la vara, la nota personal del cuadrillero y su turno completo, a la vista. |
 | **Cuadrante** | Todos los turnos con colores (repite trono, repite cruz, trono y cruz) y su leyenda. Su nombre, resaltado en dorado. |
 | **Recorrido** | Los tramos de ida y regreso, de dónde a dónde, qué turno carga cada uno y la normativa. |
 
@@ -28,7 +29,7 @@ La web recuerda en el móvil la clave de acceso (nunca el código) y tu nombre.
 
 ## Cómo se protege
 
-- Lo publicado **no** se lee de `/procesiones` ni `/ensayos`, que ya no son
+- Lo publicado **no** se lee de `/procesiones` ni `/ensayos`, que no son
   públicas. Al publicar, el panel hace una copia limpia en un único documento
   `/portal/{clave}`, donde `clave = PBKDF2(código)`.
 - Las reglas dejan **leer** ese documento por su id, pero **nadie puede listar**

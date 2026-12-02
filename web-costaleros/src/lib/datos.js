@@ -52,7 +52,6 @@ export function recordarClave(clave) {
 // -------------------------------------------------------------
 export function cuadrantesDe(pub) {
   if (!pub) return []
-  if (pub.clase === 'ensayo') return [pub.cuadrante]
   return [pub.cuadrante_trono, pub.lleva_cruz ? pub.cuadrante_cruz : null]
 }
 

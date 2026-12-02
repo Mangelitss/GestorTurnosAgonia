@@ -10,7 +10,6 @@ export const ESTILO_MARCA = {
   repite_trono: 'border-yellow-400/70 bg-yellow-400/20 text-yellow-50',
   repite_cruz: 'border-sky-400/70 bg-sky-500/25 text-sky-50',
   trono_y_cruz: 'border-emerald-400/70 bg-emerald-500/25 text-emerald-50',
-  repite: 'border-yellow-400/70 bg-yellow-400/20 text-yellow-50',
 }
 
 export default function Leyenda({ marcas, conYo = false }) {
