@@ -11,10 +11,15 @@
 //  mas de 9 cm por debajo del mas alto de SU vara y seccion
 //  no llega a tocarla: carga 0 kg.
 //
-//  Dentro de ese margen el reparto es proporcional a lo cerca
-//  que este cada uno del mas alto:
+//  Dentro de ese margen el contacto cae como una gaussiana
+//  (exponencial negativa del cuadrado): casi plana arriba, para
+//  que 1-2 cm entre los altos apenas cambien la carga, y cada
+//  vez mas rapida hacia abajo. Se reescala para que llegue a 0
+//  justo en la flexion maxima y no haya salto en el corte:
 //
-//     contacto_i = 1 - (hMax - h_i) / FLEXION      (minimo 0)
+//     d          = hMax - h_i
+//     g(d)       = exp(-(d / SIGMA)^2)
+//     contacto_i = (g(d) - g(FLEXION)) / (1 - g(FLEXION))   (0 si d >= FLEXION)
 //     peso_i     = pesoDelGrupo * contacto_i / suma(contactos)
 //
 //  El peso total del trono se reparte a partes iguales entre
@@ -32,6 +37,19 @@ export const FLEXION_VARA_CM = 9
 // significa que alguien se esta quedando sin tocar
 export const RANGO_AVISO_CM = FLEXION_VARA_CM
 
+// Anchura de la gaussiana de contacto, en centimetros. Mas pequeña:
+// los que estan por debajo del mas alto se despegan antes.
+export const SIGMA_CONTACTO_CM = 5
+
+// Cuanto toca la vara quien esta d cm por debajo del mas alto
+// (1 = el mas alto, 0 = no llega)
+export function contactoVara(d) {
+  if (d <= 0) return 1
+  if (d >= FLEXION_VARA_CM) return 0
+  const g = (x) => Math.exp(-((x / SIGMA_CONTACTO_CM) ** 2))
+  return (g(d) - g(FLEXION_VARA_CM)) / (1 - g(FLEXION_VARA_CM))
+}
+
 // -------------------------------------------------------------
 //  PESO DE UN GRUPO (una vara y una seccion)
 // -------------------------------------------------------------
@@ -42,10 +60,7 @@ export function repartirPeso(personas, pesoGrupo) {
   const hMax = Math.max(...validas.map((x) => x.p.altura || 0))
 
   // Cuanto toca cada uno la vara (0 = no llega)
-  const contactos = validas.map((x) => {
-    const diferencia = hMax - (x.p.altura || 0)
-    return Math.max(0, 1 - diferencia / FLEXION_VARA_CM)
-  })
+  const contactos = validas.map((x) => contactoVara(hMax - (x.p.altura || 0)))
 
   const suma = contactos.reduce((a, b) => a + b, 0)
 

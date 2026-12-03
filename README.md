@@ -85,8 +85,10 @@ entre los de su misma altura exacta. Si no lo consigue, queda marcado en rojo.
 
 El trono pesa **1200 kg**, repartidos a partes iguales entre las tres varas. La
 vara flexiona unos **9 cm**, así que quien esté por debajo de esa diferencia
-respecto al más alto de su vara no llega a tocarla. El mapa de calor lo muestra
-en pantalla.
+respecto al más alto de su vara no llega a tocarla. Dentro de ese margen el
+contacto cae como una gaussiana (σ = 5 cm): uno o dos centímetros entre los más
+altos apenas cambian la carga, y cuanto más bajo se está, más rápido se deja de
+cargar. El mapa de calor lo muestra en pantalla.
 
 ### Protección del trabajo
 
