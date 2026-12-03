@@ -264,7 +264,7 @@ export default function Trono({
                   const v = stats.porVara[vara]
                   return (
                     <p key={vara} className="text-[10px] text-morado/70 text-center font-semibold">
-                      Total: {v.media > 0 ? `${v.media.toFixed(0)} cm` : '—'} · {v.peso.toFixed(0)} kg
+                      Total: {v.media > 0 ? `${v.media.toFixed(0)} cm` : '—'}
                     </p>
                   )
                 })}
@@ -275,7 +275,7 @@ export default function Trono({
               </div>
 
               {/* ---- Panel de estadísticas ---- */}
-              <EstadisticasTurno stats={stats} turno={turno} />
+              <EstadisticasTurno stats={stats} turno={turno} pieza={pieza} />
             </div>
           </div>
         )
