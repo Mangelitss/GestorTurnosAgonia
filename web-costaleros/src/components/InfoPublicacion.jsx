@@ -13,10 +13,10 @@ export default function InfoPublicacion({ pub }) {
   const info = pub.info || {}
   const esEnsayo = pub.clase === 'ensayo'
 
+  // Solo la citación: es la hora que le importa al costalero
+  // (la salida y la recogida, aunque se sepan, no se enseñan)
   const horas = [
     { etiqueta: esEnsayo ? 'Hora' : 'Citación', valor: info.citacion_hora },
-    { etiqueta: 'Salida', valor: info.salida_hora },
-    { etiqueta: 'Recogida', valor: info.recogida_hora },
   ].filter((h) => h.valor)
 
   const avisos = info.avisos || []
