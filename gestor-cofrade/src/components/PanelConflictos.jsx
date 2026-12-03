@@ -4,6 +4,7 @@
 
 import { useState } from 'react'
 import { LISTA_CONFLICTOS, CONFLICTOS } from '../lib/constantes'
+import Icono from './Icono'
 
 // --- Leyenda de colores ---
 export function LeyendaConflictos({ compacta = false }) {
@@ -51,7 +52,7 @@ export default function PanelConflictos({ resultado, compacto = false }) {
     return (
       <div className="card p-4 border-emerald-200 bg-emerald-50/50">
         <p className="text-sm text-emerald-800 font-semibold flex items-center gap-2">
-          <span>✓</span> No hay ningún conflicto. El cuadrante está limpio.
+          <span><Icono i="tabler:check" /></span> No hay ningún conflicto. El cuadrante está limpio.
         </p>
       </div>
     )
@@ -108,7 +109,7 @@ export default function PanelConflictos({ resultado, compacto = false }) {
                 {c.bloquea_publicacion && (
                   <span className="chip bg-red-100 text-red-700">Bloquea</span>
                 )}
-                <span className="text-slate-400 text-xs">{desplegado ? '▾' : '▸'}</span>
+                <span className="text-slate-400 text-xs"><Icono i={desplegado ? 'tabler:chevron-down' : 'tabler:chevron-right'} /></span>
               </button>
 
               {desplegado && (

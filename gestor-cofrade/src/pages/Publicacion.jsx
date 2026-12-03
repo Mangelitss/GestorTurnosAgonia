@@ -4,7 +4,9 @@
 //  Desde aqui el cuadrillero decide:
 //    - si la web se ve o no (interruptor general)
 //    - con que codigo se entra
-//    - que procesiones y ensayos salen, y su informacion
+//    - que procesiones salen, y su informacion
+//
+//  Los ensayos ya no se publican: solo se trabajan en el panel.
 //
 //  La web no lee nunca /procesiones ni /ensayos: lee una copia
 //  limpia que se regenera con cada cambio (ver lib/publicacion.js).
@@ -14,22 +16,21 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   leerConfigPortal, regenerarPortal, mostrarWeb, ocultarWeb, cambiarCodigo,
-  marcarProcesion, marcarEnsayo, guardarInfoWeb, guardarUrlWeb, tieneCambiosSinSubir,
+  marcarProcesion, guardarInfoWeb, guardarUrlWeb, tieneCambiosSinSubir,
   TIPOS_UNICOS,
 } from '../lib/publicacion'
 import {
   infoWeb, problemaCodigo, normalizarCodigo, CODIGO_MINIMO, CODIGO_MAXIMO,
 } from '../lib/portal'
 import { leerProcesiones, indexarCenso, tramosSinTurno, esArchivada } from '../lib/procesiones'
-import { leerEnsayos } from '../lib/ensayos'
 import { leerCenso } from '../lib/censo'
 import { detectarConflictos } from '../lib/conflictos'
-import { fechaBonitaConAnio } from '../lib/calendario'
 import { TIPOS_PROCESION } from '../lib/constantes'
 import { COL } from '../lib/firebase'
 import { P } from '../lib/roles'
 import { useAuth, nombreConComa } from '../context/AuthContext'
 import { Page, PageHeader, Cargando, Modal, Alerta, Toast } from '../components/ui'
+import Icono from '../components/Icono'
 
 export default function Publicacion() {
   const { puede, perfil } = useAuth()
@@ -38,7 +39,6 @@ export default function Publicacion() {
 
   const [cfg, setCfg] = useState(null)
   const [procesiones, setProcesiones] = useState([])
-  const [ensayos, setEnsayos] = useState([])
   const [censo, setCenso] = useState([])
   const [cargando, setCargando] = useState(true)
   const [ocupado, setOcupado] = useState(false)
@@ -51,12 +51,11 @@ export default function Publicacion() {
   const avisar = (mensaje, tipo = 'exito') => setToast({ mensaje, tipo })
 
   async function recargar() {
-    const [c, p, e, cen] = await Promise.all([
-      leerConfigPortal(), leerProcesiones(), leerEnsayos(), leerCenso(),
+    const [c, p, cen] = await Promise.all([
+      leerConfigPortal(), leerProcesiones(), leerCenso(),
     ])
     setCfg(c)
     setProcesiones(p)
-    setEnsayos(e)
     setCenso(cen)
   }
 
@@ -99,18 +98,12 @@ export default function Publicacion() {
     return { item: p, problemas, pendiente: tieneCambiosSinSubir(p, cfg?.generado_en) }
   }), [procesiones, censoPorId, cfg])
 
-  const filasEns = useMemo(() => ensayos.map((e) => {
-    const problemas = []
-    if (!e.cuadrante) problemas.push('El cuadrante no está generado')
-    return { item: e, problemas, pendiente: tieneCambiosSinSubir(e, cfg?.generado_en) }
-  }), [ensayos, cfg])
 
   const anio = new Date().getFullYear()
   const procActuales = filasProc.filter((f) => !esArchivada(f.item, anio) || f.item.publicado)
   const procArchivo = filasProc.filter((f) => esArchivada(f.item, anio) && !f.item.publicado)
-  const ensVisibles = filasEns.filter((f) => f.item.estado !== 'archivado' || f.item.publicado)
 
-  const publicadas = [...filasProc, ...filasEns].filter((f) => f.item.publicado)
+  const publicadas = filasProc.filter((f) => f.item.publicado)
   const hayPendientes = publicadas.some((f) => f.pendiente)
 
   if (cargando) return <Page><Cargando texto="Cargando la web de costaleros…" /></Page>
@@ -119,11 +112,11 @@ export default function Publicacion() {
     <Page>
       <PageHeader
         titulo="Web de costaleros"
-        icono="🌐"
+        icono="tabler:world"
         subtitulo="Lo que ven los costaleros con el código de acceso. Sin cuenta ni contraseña."
       >
         <a href={cfg?.url_web} target="_blank" rel="noopener noreferrer" className="btn-oro">
-          ↗ Abrir la web
+          <Icono i="tabler:external-link" /> Abrir la web
         </a>
       </PageHeader>
 
@@ -191,7 +184,7 @@ export default function Publicacion() {
               onClick={() => setVerArchivo(!verArchivo)}
               className="text-xs font-semibold text-slate-500 hover:text-morado"
             >
-              {verArchivo ? '▾' : '▸'} Años anteriores ({procArchivo.length})
+              <Icono i={verArchivo ? 'tabler:chevron-down' : 'tabler:chevron-right'} /> Años anteriores ({procArchivo.length})
             </button>
           </div>
         )}
@@ -214,31 +207,6 @@ export default function Publicacion() {
         ))}
       </Seccion>
 
-      {/* ---- Ensayos ---- */}
-      <Seccion
-        titulo="Ensayos"
-        ayuda="La hora, el lugar y las indicaciones se cogen del propio ensayo."
-      >
-        {ensVisibles.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm text-slate-400">No hay ensayos abiertos.</p>
-        ) : ensVisibles.map((f) => (
-          <FilaPublicable
-            key={f.item.id}
-            fila={f}
-            titulo={`Ensayo · ${fechaBonitaConAnio(f.item.fecha_iso)}`}
-            subtitulo={[f.item.hora, f.item.lugar].filter(Boolean).join(' · ')}
-            enlace={`/ensayos/${f.item.id}`}
-            puedePublicar={puedePublicar}
-            ocupado={ocupado}
-            onInfo={() => setEditandoInfo({ clase: 'ensayo', item: f.item })}
-            onMarcar={(si) => hacer(async () => {
-              await marcarEnsayo(f.item, si)
-              await regenerarPortal(usuario)
-            }, si ? 'Ensayo publicado.' : 'Ensayo retirado de la web.')}
-          />
-        ))}
-      </Seccion>
-
       <ModalCodigo
         abierto={modalCodigo}
         cfg={cfg}
@@ -256,7 +224,7 @@ export default function Publicacion() {
         onGuardar={(info) => {
           const { clase, item } = editandoInfo
           hacer(async () => {
-            await guardarInfoWeb(clase === 'ensayo' ? COL.ENSAYOS : COL.PROCESIONES, item.id, info)
+            await guardarInfoWeb(COL.PROCESIONES, item.id, info)
             if (item.publicado) await regenerarPortal(usuario)
             setEditandoInfo(null)
           }, item.publicado ? 'Información guardada y subida a la web.' : 'Información guardada.')
@@ -306,11 +274,11 @@ function TarjetaEstado({ cfg, publicadas, hayPendientes, puedePublicar, ocupado,
         {puedePublicar && (
           visible ? (
             <button onClick={onOcultar} disabled={ocupado} className="btn-ghost">
-              🙈 Ocultar web
+              <Icono i="tabler:eye-off" /> Ocultar web
             </button>
           ) : (
             <button onClick={onMostrar} disabled={ocupado || !cfg?.clave} className="btn-oro">
-              👁️ Mostrar web
+              <Icono i="tabler:eye" /> Mostrar web
             </button>
           )
         )}
@@ -330,7 +298,7 @@ function TarjetaEstado({ cfg, publicadas, hayPendientes, puedePublicar, ocupado,
           </p>
           {puedePublicar && (
             <button onClick={onSubir} disabled={ocupado} className="btn-morado text-xs py-2">
-              ⬆️ Subir cambios
+              <Icono i="tabler:cloud-upload" /> Subir cambios
             </button>
           )}
         </div>
@@ -446,7 +414,7 @@ function TarjetaCodigo({ cfg, puedePublicar, onCambiar, avisar }) {
 
       {puedePublicar && (
         <button onClick={onCambiar} className="btn-morado mt-4 text-sm">
-          🔑 {codigo ? 'Cambiar código' : 'Poner código'}
+          <Icono i="tabler:key" /> {codigo ? 'Cambiar código' : 'Poner código'}
         </button>
       )}
     </div>
@@ -499,14 +467,14 @@ function FilaPublicable({
         {subtitulo && <p className="text-xs text-slate-500 mt-0.5">{subtitulo}</p>}
         {problemas.length > 0 && (
           <p className={`text-xs mt-1 ${publicada ? 'text-amber-700' : 'text-red-600'}`}>
-            {publicada ? '⚠️' : '⛔'} {problemas.join(' · ')}
+            <Icono i={publicada ? 'tabler:alert-triangle' : 'tabler:ban'} /> {problemas.join(' · ')}
           </p>
         )}
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
         <button onClick={onInfo} className="btn-ghost text-xs py-2">
-          ℹ️ Información
+          <Icono i="tabler:info-circle" /> Información
         </button>
         {puedePublicar && (
           publicada ? (
@@ -613,7 +581,6 @@ function ModalInfo({ datos, soloLectura, onCerrar, onGuardar }) {
   }, [datos])
 
   if (!datos) return null
-  const esEnsayo = datos.clase === 'ensayo'
   const item = datos.item
   const cambiar = (c) => setF((x) => ({ ...x, ...c }))
 
@@ -628,19 +595,11 @@ function ModalInfo({ datos, soloLectura, onCerrar, onGuardar }) {
     <Modal
       abierto
       onCerrar={onCerrar}
-      titulo={esEnsayo ? 'Información del ensayo' : `Información · ${item.nombre}`}
+      titulo={`Información · ${item.nombre}`}
       ancho="max-w-2xl"
     >
       <div className="space-y-5">
-        {esEnsayo ? (
-          <Alerta tipo="info">
-            Hora: <b>{item.hora || '—'}</b> · Lugar: <b>{item.lugar || '—'}</b>
-            {item.notas && <> · Indicaciones: {item.notas}</>}
-            <br />
-            Esto se cambia en el propio ensayo o en el calendario. Aquí solo añades avisos.
-          </Alerta>
-        ) : (
-          <>
+        <>
             <div className="grid gap-4 sm:grid-cols-2">
               <Campo label="Hora de citación">
                 <input type="time" className="input" disabled={soloLectura}
@@ -670,8 +629,7 @@ function ModalInfo({ datos, soloLectura, onCerrar, onGuardar }) {
               Los tramos (de dónde a dónde y qué turno carga cada uno) y la normativa salen
               solos de la procesión.
             </p>
-          </>
-        )}
+        </>
 
         <div>
           <label className="label">Avisos</label>
@@ -679,7 +637,7 @@ function ModalInfo({ datos, soloLectura, onCerrar, onGuardar }) {
             <ul className="space-y-1.5 mb-2">
               {f.avisos.map((a, i) => (
                 <li key={i} className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm">
-                  <span className="shrink-0">📢</span>
+                  <span className="shrink-0"><Icono i="tabler:speakerphone" /></span>
                   <span className="flex-1 text-amber-900">{a}</span>
                   {!soloLectura && (
                     <button

@@ -3,6 +3,7 @@
 // =============================================================
 
 import { Alerta } from './ui'
+import Icono from './Icono'
 
 // --- Barra de aviso cuando otro está editando ---
 export function AvisoBloqueo({ bloqueo, onForzar, onReintentar }) {
@@ -12,7 +13,7 @@ export function AvisoBloqueo({ bloqueo, onForzar, onReintentar }) {
     <div className="card border-amber-300 bg-amber-50 p-4 mb-5">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-start gap-2.5 min-w-0">
-          <span className="text-lg leading-none">🔒</span>
+          <span className="text-lg leading-none"><Icono i="tabler:lock" /></span>
           <div>
             <p className="text-sm font-semibold text-amber-900">
               Lo está editando {bloqueo.nombre}
@@ -29,7 +30,7 @@ export function AvisoBloqueo({ bloqueo, onForzar, onReintentar }) {
 
         <div className="flex gap-2 shrink-0">
           <button onClick={onReintentar} className="btn-ghost text-xs">
-            🔄 Reintentar
+            <Icono i="tabler:refresh" /> Reintentar
           </button>
           <button
             onClick={() => {
@@ -41,7 +42,7 @@ export function AvisoBloqueo({ bloqueo, onForzar, onReintentar }) {
             }}
             className="btn-ghost text-xs text-amber-800"
           >
-            ⚡ Tomar el control
+            <Icono i="tabler:bolt" /> Tomar el control
           </button>
         </div>
       </div>
@@ -63,7 +64,7 @@ export function EstadoGuardado({ sinGuardar, guardando, ultimoGuardado, onGuarda
   if (sinGuardar) {
     return (
       <button onClick={() => onGuardar()} className="btn-oro text-xs">
-        💾 Guardar ahora
+        <Icono i="tabler:device-floppy" /> Guardar ahora
       </button>
     )
   }
@@ -71,7 +72,7 @@ export function EstadoGuardado({ sinGuardar, guardando, ultimoGuardado, onGuarda
   if (ultimoGuardado) {
     return (
       <span className="flex items-center gap-1.5 text-xs text-emerald-600" title={ultimoGuardado.toLocaleTimeString('es-ES')}>
-        ✓ Guardado {ultimoGuardado.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
+        <Icono i="tabler:check" /> Guardado {ultimoGuardado.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
       </span>
     )
   }

@@ -14,6 +14,7 @@ import {
   coordsDeRecorrido, crearRuta, simplificar, puntosParaGuardar, finesDeTramos, colorTurno,
 } from '../lib/mapa'
 import { Modal, Alerta, Vacio } from './ui'
+import Icono from './Icono'
 
 // El mapa (MapLibre) pesa mucho: solo se descarga al abrir esta pestaña
 const MapaTramos = lazy(() => import('./MapaTramos'))
@@ -144,7 +145,7 @@ export default function PestanaTramos({
             />
           )}
           {!soloLectura && (
-            <button onClick={() => setEditando({ ...tramoSel })} className="btn-ghost px-3 py-1.5 text-xs">✏️ Editar</button>
+            <button onClick={() => setEditando({ ...tramoSel })} className="btn-ghost px-3 py-1.5 text-xs"><Icono i="tabler:pencil" /> Editar</button>
           )}
           <button onClick={() => setSeleccionado(null)} className="px-2 text-lg leading-none text-slate-400 hover:text-slate-700" title="Quitar selección">×</button>
         </div>
@@ -160,7 +161,7 @@ export default function PestanaTramos({
       {/* ---- Tramos de ida ---- */}
       <BloqueFase
         titulo="Ida"
-        icono="→"
+        icono="tabler:arrow-right"
         tramos={ida}
         letrasTrono={letrasTrono}
         letrasCruz={letrasCruz}
@@ -178,7 +179,7 @@ export default function PestanaTramos({
       {/* ---- Tramos de regreso ---- */}
       <BloqueFase
         titulo="Regreso"
-        icono="←"
+        icono="tabler:arrow-left"
         tramos={regreso}
         letrasTrono={letrasTrono}
         letrasCruz={letrasCruz}
@@ -258,21 +259,21 @@ function BloqueFase({
     <div className="card overflow-hidden">
       <div className="bg-slate-50 border-b border-slate-200 px-5 py-3 flex items-center justify-between">
         <h3 className="font-serif text-base font-bold text-morado flex items-center gap-2">
-          <span className="text-oro-dark">{icono}</span> {titulo}
+          <Icono i={icono} className="text-oro-dark" /> {titulo}
           <span className="text-xs font-normal text-slate-400">
             ({tramos.length} tramo{tramos.length === 1 ? '' : 's'})
           </span>
         </h3>
         {!soloLectura && (
           <button onClick={onAnadir} className="btn-ghost text-xs">
-            ➕ Añadir tramo
+            <Icono i="tabler:plus" /> Añadir tramo
           </button>
         )}
       </div>
 
       {nota && tramos.length > 0 && (
         <p className="px-5 py-2 text-xs text-slate-500 bg-sky-50/50 border-b border-slate-100">
-          ℹ️ {nota}
+          <Icono i="tabler:info-circle" /> {nota}
         </p>
       )}
 
@@ -358,7 +359,7 @@ function BloqueFase({
                                  hover:bg-slate-100 disabled:opacity-20 transition"
                       title="Subir"
                     >
-                      ▲
+                      <Icono i="tabler:chevron-up" />
                     </button>
                     <button
                       onClick={() => onMover(t.id, 1)}
@@ -367,7 +368,7 @@ function BloqueFase({
                                  hover:bg-slate-100 disabled:opacity-20 transition"
                       title="Bajar"
                     >
-                      ▼
+                      <Icono i="tabler:chevron-down" />
                     </button>
                     <button
                       onClick={() => onEditar({ ...t })}
@@ -375,7 +376,7 @@ function BloqueFase({
                                  hover:bg-slate-100 transition"
                       title="Editar"
                     >
-                      ✏️
+                      <Icono i="tabler:pencil" />
                     </button>
                   </div>
                 )}
@@ -463,7 +464,7 @@ function FichaTramo({ tramo, letrasTrono, letrasCruz, llevaCruz, onCerrar, onGua
                     : 'border-slate-200 text-slate-500 hover:border-slate-300'
                 }`}
               >
-                {fa.icono} {fa.nombre}
+                <Icono i={fa.icono} /> {fa.nombre}
               </button>
             ))}
           </div>
@@ -508,7 +509,7 @@ function FichaTramo({ tramo, letrasTrono, letrasCruz, llevaCruz, onCerrar, onGua
 
         <div className="flex gap-2 pt-2">
           <button type="button" onClick={() => onBorrar(f.id)} className="btn-rojo">
-            🗑️ Borrar
+            <Icono i="tabler:trash" /> Borrar
           </button>
           <div className="flex-1" />
           <button type="button" onClick={onCerrar} className="btn-ghost">Cancelar</button>

@@ -12,6 +12,7 @@ import { createPortal } from 'react-dom'
 import { crearRecorrido3D } from '../lib/recorrido3d'
 import { crearRuta, rangosTramos, colorTurno } from '../lib/mapa'
 import { FASES } from '../lib/constantes'
+import Icono from './Icono'
 
 const PAUSA_RELEVO = 4
 const PAUSA_EXTREMOS = 5
@@ -38,13 +39,14 @@ export function paradasDeTramos(coords, tramos) {
   return paradas
 }
 
-const ICONO = {
-  play: <path d="M7 4.5v15l13-7.5z" />,
-  pausa: <path d="M6 4h4v16H6zM14 4h4v16h-4z" />,
-  repetir: <path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z" />,
-  pantalla: <path d="M4 9V4h5v2H6v3H4zm10-5h6v5h-2V6h-4V4zM4 15h2v3h3v2H4v-5zm14 3v-3h2v5h-6v-2h4z" />,
+// Iconos de los mandos del reproductor
+const MANDO = {
+  play: 'tabler:player-play-filled',
+  pausa: 'tabler:player-pause-filled',
+  repetir: 'tabler:reload',
+  pantalla: 'tabler:maximize',
 }
-const Icono = ({ n }) => <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] fill-current">{ICONO[n]}</svg>
+const IconoMando = ({ n }) => <Icono i={MANDO[n]} className="text-[18px]" />
 
 export default function Recorrido3D({ abierto, onCerrar, coords, tramos, titulo, subtitulo, llevaCruz }) {
   const escenarioRef = useRef(null)
@@ -221,7 +223,7 @@ export default function Recorrido3D({ abierto, onCerrar, coords, tramos, titulo,
                 )}
                 {tarjeta.texto && (
                   <>
-                    <div className="ornamento">✠</div>
+                    <div className="ornamento"><Icono i="tabler:cross" /></div>
                     <p className="desc">{tarjeta.texto}</p>
                   </>
                 )}
@@ -245,7 +247,7 @@ export default function Recorrido3D({ abierto, onCerrar, coords, tramos, titulo,
                          font-serif text-[15px] font-bold tracking-wider text-[#f4ead2] shadow-[0_0_40px_rgba(226,184,79,.25)]
                          backdrop-blur disabled:opacity-60"
             >
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-[#e2b84f] text-morado-dark"><Icono n="play" /></span>
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-[#e2b84f] text-morado-dark"><IconoMando n="play" /></span>
               {listo ? 'Iniciar recorrido' : 'Cargando mapa…'}
             </button>
           </div>
@@ -264,7 +266,7 @@ export default function Recorrido3D({ abierto, onCerrar, coords, tramos, titulo,
             onClick={onCerrar}
             className="fixed right-4 top-4 z-10 h-9 rounded-xl border border-white/15 bg-[#140a1c]/70 px-3 text-sm text-[#cbbfa3] backdrop-blur hover:text-white"
           >
-            ✕ Cerrar <kbd className="ml-1 rounded border border-white/25 px-1 text-[10px]">Esc</kbd>
+            <Icono i="tabler:x" /> Cerrar <kbd className="ml-1 rounded border border-white/25 px-1 text-[10px]">Esc</kbd>
           </button>
 
           <div className="fixed bottom-4 left-1/2 z-10 flex w-[min(900px,calc(100vw-32px))] -translate-x-1/2 flex-wrap items-center gap-2.5
@@ -273,10 +275,10 @@ export default function Recorrido3D({ abierto, onCerrar, coords, tramos, titulo,
               onClick={alternar} disabled={!listo} title="Reproducir / Pausa (Espacio)"
               className="grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-[#f6dc8f] via-[#e2b84f] to-[#8a6420] text-morado-dark disabled:opacity-50"
             >
-              <Icono n={estado.reproduciendo ? 'pausa' : estado.estado === 'fin' ? 'repetir' : 'play'} />
+              <IconoMando n={estado.reproduciendo ? 'pausa' : estado.estado === 'fin' ? 'repetir' : 'play'} />
             </button>
             <button onClick={reiniciar} disabled={!listo} title="Reiniciar (R)" className="grid h-10 w-10 place-items-center rounded-xl bg-white/5 hover:bg-oro/15">
-              <Icono n="repetir" />
+              <IconoMando n="repetir" />
             </button>
 
             <div className="flex min-w-[140px] flex-[1_1_160px] items-center gap-3">
@@ -319,7 +321,7 @@ export default function Recorrido3D({ abierto, onCerrar, coords, tramos, titulo,
               <option value="9:16">9:16 TikTok/Reels</option>
             </select>
             <button onClick={pantallaCompleta} style={estrecho ? { display: 'none' } : undefined} title="Pantalla completa (F)" className="grid h-10 w-10 place-items-center rounded-xl bg-white/5 hover:bg-oro/15">
-              <Icono n="pantalla" />
+              <IconoMando n="pantalla" />
             </button>
             <button
               onClick={alternarVideo} title="Oculta la interfaz para grabar (H)"

@@ -13,6 +13,7 @@ import {
   ESTILOS, CENTRO_POR_DEFECTO, coordsDeRecorrido, crearRuta, rangosTramos, finesDeTramos,
   fijarCortes, repartirTramos, colorTurno, prepararEstilo, calleCercana, caminoPorCalles, simplificar, puntosParaGuardar,
 } from '../lib/mapa'
+import Icono from './Icono'
 
 const VACIO = { type: 'FeatureCollection', features: [] }
 const km = (m) => `${(m / 1000).toFixed(2).replace('.', ',')} km`
@@ -299,7 +300,7 @@ export default function MapaTramos({
           <h3 className="font-serif text-base font-bold text-morado">Recorrido y tramos</h3>
           {ruta ? (
             <p className="text-sm text-slate-600">
-              📍 <b>{recorrido.nombre_archivo || 'Recorrido'}</b> · {km(ruta.longitud)} · {tramos.length} tramo{tramos.length === 1 ? '' : 's'}
+              <Icono i="tabler:map-pin" /> <b>{recorrido.nombre_archivo || 'Recorrido'}</b> · {km(ruta.longitud)} · {tramos.length} tramo{tramos.length === 1 ? '' : 's'}
             </p>
           ) : (
             <p className="text-sm text-slate-400">Sube un GPX/KML o dibuja el recorrido sobre el mapa.</p>
@@ -308,8 +309,8 @@ export default function MapaTramos({
         <div className="flex flex-wrap gap-2">
           {!soloLectura && !dibujo.activo && (
             <>
-              <button onClick={onSubirArchivo} className="btn-ghost text-xs">📍 {ruta ? 'Cambiar GPX/KML' : 'Subir GPX/KML'}</button>
-              <button onClick={empezarDibujo} className="btn-ghost text-xs">✏️ Dibujar</button>
+              <button onClick={onSubirArchivo} className="btn-ghost text-xs"><Icono i="tabler:map-pin" /> {ruta ? 'Cambiar GPX/KML' : 'Subir GPX/KML'}</button>
+              <button onClick={empezarDibujo} className="btn-ghost text-xs"><Icono i="tabler:pencil" /> Dibujar</button>
               {ruta && tramos.length > 1 && (
                 <button
                   onClick={() => {
@@ -318,12 +319,12 @@ export default function MapaTramos({
                   }}
                   className="btn-ghost text-xs" title="Divide la ruta en tramos de la misma longitud"
                 >
-                  ⚖️ Repartir
+                  <Icono i="tabler:scale" /> Repartir
                 </button>
               )}
               {ruta && huecosVacios && (
                 <button onClick={rellenarCalles} className="btn-ghost text-xs" title="Pone el nombre de la calle en los Desde/Hasta vacíos">
-                  🏷️ Rellenar calles
+                  <Icono i="tabler:tag" /> Rellenar calles
                 </button>
               )}
               {ruta && (
@@ -331,13 +332,13 @@ export default function MapaTramos({
                   onClick={() => { if (confirm('¿Quitar el recorrido? Los tramos se conservan.')) onQuitarRecorrido() }}
                   className="btn-ghost px-2 text-xs text-red-500" title="Quitar recorrido"
                 >
-                  🗑️
+                  <Icono i="tabler:trash" />
                 </button>
               )}
             </>
           )}
           {ruta && !dibujo.activo && (
-            <button onClick={onVer3D} className="btn-morado text-xs">🎬 Ver en 3D</button>
+            <button onClick={onVer3D} className="btn-morado text-xs"><Icono i="tabler:3d-cube-sphere" /> Ver en 3D</button>
           )}
         </div>
       </div>
@@ -365,8 +366,8 @@ export default function MapaTramos({
               </p>
               {!soloLectura && (
                 <div className="mt-4 flex justify-center gap-2">
-                  <button onClick={onSubirArchivo} className="btn-ghost text-xs">📍 Subir GPX/KML</button>
-                  <button onClick={empezarDibujo} className="btn-morado text-xs">✏️ Dibujar</button>
+                  <button onClick={onSubirArchivo} className="btn-ghost text-xs"><Icono i="tabler:map-pin" /> Subir GPX/KML</button>
+                  <button onClick={empezarDibujo} className="btn-morado text-xs"><Icono i="tabler:pencil" /> Dibujar</button>
                 </div>
               )}
             </div>
@@ -375,7 +376,7 @@ export default function MapaTramos({
 
         {dibujo.activo && (
           <div className="absolute left-3 right-14 top-3 max-w-md rounded-2xl border border-morado/20 bg-white/95 p-4 shadow-elevada backdrop-blur">
-            <p className="text-sm font-bold text-morado">✏️ Dibujando el recorrido</p>
+            <p className="text-sm font-bold text-morado"><Icono i="tabler:pencil" /> Dibujando el recorrido</p>
             <p className="mt-1 text-xs text-slate-500">
               Pulsa sobre el mapa en orden, desde la salida hasta la recogida.
               {dibujo.ajustar ? ' Cada tramo se ajusta solo a las calles.' : ' Los puntos se unen en línea recta.'}
@@ -395,7 +396,7 @@ export default function MapaTramos({
                 onClick={() => setDibujo((d) => ({ ...d, segmentos: d.segmentos.slice(0, -1) }))}
                 disabled={!nPuntosDibujo || dibujo.ocupado} className="btn-ghost px-3 py-1.5 text-xs"
               >
-                ↶ Deshacer
+                <Icono i="tabler:arrow-back-up" /> Deshacer
               </button>
               <button onClick={() => setDibujo({ activo: false, segmentos: [], ajustar: true, ocupado: false })} className="btn-ghost px-3 py-1.5 text-xs">
                 Cancelar

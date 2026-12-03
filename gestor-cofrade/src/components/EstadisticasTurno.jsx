@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { SECCIONES } from '../lib/constantes'
 import { varasDeTurno } from '../lib/cuadrante'
 import { escalaCalor, RANGO_AVISO_CM, FLEXION_VARA_CM } from '../lib/estadisticas'
+import Icono from './Icono'
 
 // --- Resumen compacto bajo cada vara ---
 export function ResumenVara({ stats, vara, seccion }) {
@@ -58,19 +59,17 @@ export default function EstadisticasTurno({ stats, turno, pieza = 'trono' }) {
           aria-expanded={abierto}
           className={`btn-ghost py-2 ${abierto ? 'border-morado/50 text-morado' : ''}`}
         >
-          <span>📊 {abierto ? 'Ocultar estadísticas' : 'Ver estadísticas'}</span>
-          <svg
-            width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+          <Icono i="tabler:chart-bar" />
+          <span>{abierto ? 'Ocultar estadísticas' : 'Ver estadísticas'}</span>
+          <Icono
+            i="tabler:chevron-down"
             className={`transition-transform duration-200 ${abierto ? 'rotate-180' : ''}`}
-          >
-            <path d="M6 9l6 6 6-6" />
-          </svg>
+          />
         </button>
 
         {stats.avisos.length > 0 && (
           <span className="chip bg-amber-100 text-amber-800">
-            ⚠️ {stats.avisos.length} aviso{stats.avisos.length === 1 ? '' : 's'}
+            <Icono i="tabler:alert-triangle" className="mr-1" /> {stats.avisos.length} aviso{stats.avisos.length === 1 ? '' : 's'}
           </span>
         )}
 
@@ -88,7 +87,7 @@ export default function EstadisticasTurno({ stats, turno, pieza = 'trono' }) {
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-1">
               {stats.avisos.map((a, i) => (
                 <p key={i} className="text-xs text-amber-900 flex gap-1.5">
-                  <span>⚠️</span>
+                  <span><Icono i="tabler:alert-triangle" /></span>
                   <span>{a.texto}</span>
                 </p>
               ))}
@@ -359,7 +358,7 @@ function EquilibrioVaras({ stats }) {
 
       {difTotal >= 3 && (
         <p className="text-[11px] text-amber-700 mt-1.5 text-center">
-          ⚠️ Las dos varas se llevan {difTotal.toFixed(1)} cm: el trono puede escorarse hacia{' '}
+          <Icono i="tabler:alert-triangle" /> Las dos varas se llevan {difTotal.toFixed(1)} cm: el trono puede escorarse hacia{' '}
           {totalI > totalD ? 'la izquierda' : 'la derecha'}.
         </p>
       )}

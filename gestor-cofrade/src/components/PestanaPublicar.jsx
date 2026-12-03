@@ -13,6 +13,7 @@ import { normalizar } from '../lib/censo'
 import { pdfProcesion } from '../lib/pdf'
 import PanelConflictos, { LeyendaConflictos, LeyendaPiezas } from './PanelConflictos'
 import { Alerta, Modal } from './ui'
+import Icono from './Icono'
 
 export default function PestanaPublicar({
   procesion,
@@ -73,7 +74,7 @@ export default function PestanaPublicar({
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
             <h3 className="font-serif text-lg font-bold text-morado mb-1">
-              {listo && todoOk ? '✓ El cuadrante está listo' : 'Revisión del cuadrante'}
+              {listo && todoOk ? <><Icono i="tabler:circle-check" /> El cuadrante está listo</> : 'Revisión del cuadrante'}
             </h3>
             <p className="text-sm text-slate-600">
               {listo && todoOk
@@ -83,7 +84,7 @@ export default function PestanaPublicar({
           </div>
 
           <button onClick={() => pdfProcesion(procesion)} className="btn-ghost text-sm">
-            📄 Descargar PDF
+            <Icono i="tabler:file-type-pdf" /> Descargar PDF
           </button>
         </div>
       </div>
@@ -103,7 +104,7 @@ export default function PestanaPublicar({
           {revisiones.map((r, i) => (
             <li key={i} className="flex items-start gap-2.5 text-sm">
               <span className={`shrink-0 ${r.ok ? 'text-emerald-600' : r.critico ? 'text-red-600' : 'text-amber-600'}`}>
-                {r.ok ? '✓' : r.critico ? '⛔' : '⚠️'}
+                <Icono i={r.ok ? 'tabler:check' : r.critico ? 'tabler:ban' : 'tabler:alert-triangle'} />
               </span>
               <span className={r.ok ? 'text-slate-600' : 'text-slate-800 font-medium'}>
                 {r.texto}
@@ -142,7 +143,7 @@ export default function PestanaPublicar({
             </p>
           </div>
           <button onClick={() => setVerCostaleros(true)} className="btn-ghost text-sm">
-            👥 Ver indicaciones
+            <Icono i="tabler:users" /> Ver indicaciones
           </button>
         </div>
         <div className="mt-3">

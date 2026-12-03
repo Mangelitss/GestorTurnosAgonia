@@ -119,7 +119,7 @@ export default function FichaCostalero({
       {/* ---- Sus turnos al completo (todos en los que sale) ---- */}
       {puestos.length > 0 && (
         <div>
-          <Rotulo>{puestos.length > 1 ? 'Tus turnos' : 'Tu turno'}</Rotulo>
+          <Rotulo>{puestos.length > 1 ? 'Tus turnos completos' : 'Tu turno completo'}</Rotulo>
           <div className="space-y-5">
             <Leyenda pub={procesion} conYo />
             {puestos.map((p, i) => {

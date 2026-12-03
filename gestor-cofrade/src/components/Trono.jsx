@@ -22,8 +22,16 @@ import { preferencia, siglaHombro } from '../lib/hombros'
 import { estadisticasTurno, pesoDe, colorPeso } from '../lib/estadisticas'
 import EstadisticasTurno, { ResumenVara } from './EstadisticasTurno'
 import { TIPO_ARRASTRE } from './PanelCostaleros'
+import Icono from './Icono'
 
 const COLS = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' }
+
+// Vistas previas: quien entra, quien cambia de sitio y quien falta
+const RESALTE = {
+  entra: 'ring-2 ring-emerald-500 ring-offset-1',
+  cambia: 'ring-2 ring-sky-500 ring-offset-1',
+  falta: 'ring-2 ring-rojo ring-offset-1 opacity-60 line-through decoration-rojo',
+}
 
 // Tres colores en ciclo: nunca hay dos turnos seguidos del mismo color
 const COLORES_TURNO = [
@@ -51,6 +59,7 @@ export default function Trono({
   onBloquearTurno,        // (t) => void
   onSoltarCostalero,      // (id, ref) => void  — arrastrado desde la lista lateral
   onInfoCostalero,        // (persona) => void  — solo en procesiones
+  resaltadas,             // Map clave -> 'entra' | 'cambia' | 'falta' (vistas previas)
 }) {
   const [arrastrando, setArrastrando] = useState(null)
   const [encima, setEncima] = useState(null)
@@ -93,6 +102,7 @@ export default function Trono({
     mapaCalor,
     stats,
     esDestino: encima === claveRef(ref),
+    resalte: resaltadas?.get(claveRef(ref)) || null,
     soloLectura,
     onDragStart: () => iniciarArrastre(ref, persona),
     onDragOver: (e) => { e.preventDefault(); setEncima(claveRef(ref)) },
@@ -157,7 +167,7 @@ export default function Trono({
                         ? 'Desbloquear a todos los costaleros de este turno'
                         : 'Bloquear a todos los costaleros de este turno'}
                     >
-                      {turnoBloqueado(cuadrante, t) ? '🔓 Desbloquear turno' : '🔒 Bloquear turno'}
+                      {turnoBloqueado(cuadrante, t) ? <><Icono i="tabler:lock-open" /> Desbloquear turno</> : <><Icono i="tabler:lock" /> Bloquear turno</>}
                     </button>
                   )}
                   {!soloLectura && onLimpiarTurno && !turnoBloqueado(cuadrante, t) && (
@@ -167,7 +177,7 @@ export default function Trono({
                                  hover:bg-red-600 hover:border-red-500 hover:text-white transition"
                       title="Vaciar el turno (respeta las posiciones bloqueadas)"
                     >
-                      🧹 Limpiar
+                      <Icono i="tabler:eraser" /> Limpiar
                     </button>
                   )}
                 </div>
@@ -289,7 +299,7 @@ function SeparadorTurno() {
   return (
     <div className="flex items-center gap-3 my-8" aria-hidden="true">
       <div className="flex-1 h-px bg-gradient-to-r from-transparent via-slate-300 to-slate-300" />
-      <span className="text-oro/50 text-lg leading-none">✜</span>
+      <span className="text-oro/50 text-lg leading-none"><Icono i="tabler:cross" /></span>
       <div className="flex-1 h-px bg-gradient-to-l from-transparent via-slate-300 to-slate-300" />
     </div>
   )
@@ -322,11 +332,11 @@ function BarraTrono({ texto = 'T R O N O', pieza = 'trono' }) {
                    rounded-lg py-4 px-6 shadow-inner border-y-2 border-oro/50
                    flex items-center justify-center gap-4`}
       >
-        <span className="text-oro/50 text-lg">✝</span>
+        <span className="text-oro/50 text-lg"><Icono i="tabler:cross" /></span>
         <span className="font-serif text-oro font-bold tracking-[0.4em] text-sm">
           {texto}
         </span>
-        <span className="text-oro/50 text-lg">✝</span>
+        <span className="text-oro/50 text-lg"><Icono i="tabler:cross" /></span>
       </div>
     </div>
   )
@@ -360,7 +370,7 @@ function BotonesHueco({ onAnadir, onQuitar }) {
 // =============================================================
 
 function Posicion({
-  numero, persona, conflicto, pref, kg, mapaCalor, stats, esDestino, soloLectura,
+  numero, persona, conflicto, pref, kg, mapaCalor, stats, esDestino, soloLectura, resalte,
   onDragStart, onDragOver, onDragLeave, onDrop, onClickVacio, onQuitar, onBloquear, onInfo,
 }) {
   const enConflicto = !!conflicto
@@ -419,6 +429,7 @@ function Posicion({
       className={`relative flex items-center gap-1.5 px-2 py-1.5 rounded-md border text-xs transition-all duration-200 group
                   hover:-translate-y-px hover:shadow-md
                   ${estiloCalor ? '' : estilo} ${esDestino ? 'ring-2 ring-oro scale-[1.03]' : ''}
+                  ${resalte ? RESALTE[resalte] : ''}
                   ${!soloLectura && !persona.bloqueado ? 'cursor-move' : ''}`}
       style={estiloCalor || undefined}
       title={
@@ -433,7 +444,7 @@ function Posicion({
       </span>
 
       <span className="flex-1 min-w-0 truncate font-medium">
-        {persona.bloqueado && '🔒 '}
+        {persona.bloqueado && <><Icono i="tabler:lock" /> </>}
         {persona.nombre}
         {persona.repetidor && <span className="opacity-60"> (R)</span>}
         {pref && (
@@ -466,7 +477,7 @@ function Posicion({
               hover="hover:text-sky-600"
               title="Ver su orden procesional"
             >
-              <IconoInfo />
+              <Icono i="tabler:info-circle" className="text-base" />
             </BotonIcono>
           )}
           {!soloLectura && (
@@ -478,7 +489,7 @@ function Posicion({
                 activo={persona.bloqueado}
                 title={persona.bloqueado ? 'Desbloquear' : 'Bloquear en esta posición'}
               >
-                <IconoCandado abierto={persona.bloqueado} />
+                <Icono i={persona.bloqueado ? 'tabler:lock-open' : 'tabler:lock'} className="text-base" />
               </BotonIcono>
               {persona.bloqueado ? (
                 <span className="w-6 h-6 shrink-0" aria-hidden="true" />
@@ -489,7 +500,7 @@ function Posicion({
                   hover="hover:text-red-500"
                   title="Quitar de esta posición"
                 >
-                  <IconoCerrar />
+                  <Icono i="tabler:x" className="text-base" />
                 </BotonIcono>
               )}
             </>
@@ -515,40 +526,6 @@ function BotonIcono({ onClick, oscuro, hover, activo, title, children }) {
     >
       {children}
     </button>
-  )
-}
-
-const propsSvg = {
-  width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none',
-  stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round',
-  'aria-hidden': true,
-}
-
-function IconoInfo() {
-  return (
-    <svg {...propsSvg}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 11v5" />
-      <path d="M12 7.5h.01" />
-    </svg>
-  )
-}
-
-function IconoCandado({ abierto }) {
-  return (
-    <svg {...propsSvg}>
-      <rect x="5" y="11" width="14" height="10" rx="2" />
-      <path d={abierto ? 'M8 11V7a4 4 0 0 1 7.5-2' : 'M8 11V7a4 4 0 0 1 8 0v4'} />
-    </svg>
-  )
-}
-
-function IconoCerrar() {
-  return (
-    <svg {...propsSvg}>
-      <path d="M6 6l12 12" />
-      <path d="M18 6L6 18" />
-    </svg>
   )
 }
 

@@ -43,7 +43,7 @@ explicadas paso a paso en [`gestor-cofrade/CONFIGURACION.md`](gestor-cofrade/CON
 |---|---|
 | **Censo** | Alta y edición de costaleros, campos personalizados, importación del `datos.json` antiguo |
 | **Procesiones** | Tramos del recorrido, cuadrantes de trono y cruz, detección de conflictos |
-| **Ensayos** | Lista de asistencia, generación de turnos, archivado y reapertura |
+| **Ensayos** | Encuesta (quién dijo que sí) y asistencia real (pase de lista), turno de la encuesta guardado, propuesta de cambios al cerrar el pase, PDF |
 | **Calendario** | Convocatorias mensuales, unidas a los ensayos |
 | **Cuadrilleros** | Licencias, roles y permisos |
 
@@ -102,7 +102,7 @@ los cambios en vivo. El bloqueo caduca solo a los 3 minutos.
 
 En `web-costaleros/` vive la web pública: el costalero busca su nombre y ve su
 orden procesional tramo a tramo, su puesto en la vara, el cuadrante completo, el
-recorrido con la normativa y los próximos ensayos. No pide cuenta ninguna.
+recorrido con la normativa. Los ensayos no se publican. No pide cuenta ninguna.
 
 Es una aplicación aparte, pero **no duplica los algoritmos**: lee los módulos de
 cálculo del panel a través del alias `@nucleo`. Los detalles están en

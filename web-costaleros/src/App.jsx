@@ -7,8 +7,9 @@
 //  (modulo "Web costaleros"), y solo mientras la tenga visible.
 //
 //  Pensada para el movil: lo primero que se ve son los avisos, las
-//  horas y el buscador; los apartados van abajo, al alcance del
-//  pulgar; y el cuadrante se ve turno a turno.
+//  horas, el buscador y, debajo, el cuadrante turno a turno. Al
+//  buscarte sale tu orden procesional y tu turno completo. Los
+//  apartados van abajo, al alcance del pulgar.
 // =============================================================
 
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -21,17 +22,16 @@ import { marcasDe } from '@nucleo/portal'
 import { ocupantes } from '@nucleo/cuadrante'
 import { tramosOrdenados } from '@nucleo/conflictos'
 import { coordsDeRecorrido } from '@nucleo/mapa'
-import { fechaLarga, fechaCorta, normalizar } from './lib/texto'
+import { fechaLarga, normalizar } from './lib/texto'
 import PantallaCodigo from './components/PantallaCodigo'
 import Buscador from './components/Buscador'
 import FichaCostalero from './components/FichaCostalero'
-import FichaEnsayo from './components/FichaEnsayo'
 import CuadranteTurno from './components/CuadranteTurno'
 import Recorrido from './components/Recorrido'
-import InfoPublicacion, { TenerEnCuenta } from './components/InfoPublicacion'
+import InfoPublicacion from './components/InfoPublicacion'
 import Leyenda from './components/Leyenda'
 import Toques from './components/Toques'
-import { Cargando, Aviso, Vacio, Cruz, Filete } from './components/ui'
+import { Cargando, Aviso, Vacio, Filete } from './components/ui'
 
 // La vista 3D es la misma del panel. Va aparte (MapLibre pesa) y
 // solo se descarga si alguien la abre.
@@ -211,19 +211,25 @@ export default function App() {
 
 // =============================================================
 //  CABECERA
-//  La cruz con luz de vela y, debajo, el nombre de la Mayordomia.
+//  El escudo de la Mayordomia con luz de vela y, debajo, su nombre.
 //  Queda sobre la imagen, sin recuadro, para que se vea el Cristo.
 // =============================================================
 function Cabecera() {
   return (
     <header className="mx-auto mb-5 max-w-xl pt-2 text-center">
-      <div className="relative mx-auto mb-2 flex h-[54px] w-[54px] animate-aparecer items-center justify-center text-oro-pale">
+      <div className="relative mx-auto mb-2 flex h-[92px] w-[84px] animate-aparecer items-center justify-center">
         <span
-          className="absolute -inset-3 animate-vela rounded-full"
-          style={{ background: 'radial-gradient(circle, rgba(232,208,140,0.34), rgba(232,208,140,0) 68%)' }}
+          className="absolute -inset-4 animate-vela rounded-full"
+          style={{ background: 'radial-gradient(circle, rgba(232,208,140,0.30), rgba(232,208,140,0) 68%)' }}
           aria-hidden="true"
         />
-        <Cruz tam={46} className="relative drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" />
+        <img
+          src="/escudo.png"
+          alt="Escudo de la Mayordomía de Ntro. Padre Jesús Nazareno"
+          width="84"
+          height="92"
+          className="relative h-full w-full object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.75)]"
+        />
       </div>
 
       <h1 className="animate-subir font-titulo text-[13.5px] font-semibold uppercase leading-snug
@@ -246,12 +252,11 @@ function Cabecera() {
 }
 
 // =============================================================
-//  PESTAÑAS: una por procesion o ensayo publicado
+//  PESTAÑAS: una por procesion publicada
 //  En el movil, si no caben, pasan a una segunda fila: asi se
 //  ven todas, tambien la de los toques, que va la ultima.
 // =============================================================
 function etiquetaPestana(p) {
-  if (p.clase === 'ensayo') return { texto: 'Ensayo', extra: fechaCorta(p.fecha_iso) }
   return { texto: TIPOS_PROCESION[p.tipo]?.corto || p.nombre, extra: p.anio }
 }
 
@@ -282,7 +287,7 @@ function Pestanas({ publicaciones, seleccion, onSeleccionar }) {
 }
 
 // =============================================================
-//  UNA PROCESION O UN ENSAYO
+//  UNA PROCESION
 // =============================================================
 const ICONOS_APARTADO = {
   mia: 'M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5v-1a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v1',
@@ -293,11 +298,10 @@ const ICONOS_APARTADO = {
 function Publicacion({
   pub, personas, marcas, yo, apartado, onApartado, onElegir, onOlvidar, saltarATramos, onSaltado,
 }) {
-  const esEnsayo = pub.clase === 'ensayo'
   const [ver3D, setVer3D] = useState(false)
 
   // Recorrido en 3D: solo si el cuadrillero ha subido la ruta
-  const coords = useMemo(() => (esEnsayo ? [] : coordsDeRecorrido({ puntos: pub.recorrido || [] })), [pub, esEnsayo])
+  const coords = useMemo(() => coordsDeRecorrido({ puntos: pub.recorrido || [] }), [pub])
   const tramos3D = useMemo(() => tramosOrdenados(pub.tramos || []), [pub.tramos])
   const abrir3D = coords.length >= 2 && tramos3D.length > 0 ? () => setVer3D(true) : null
   // Marca invisible justo encima del contenido de cada apartado
@@ -307,7 +311,7 @@ function Publicacion({
   const apartados = [
     { id: 'mia', texto: yo ? 'Lo mío' : 'Búscate' },
     { id: 'cuadrante', texto: 'Cuadrante' },
-    ...(esEnsayo ? [] : [{ id: 'recorrido', texto: 'Recorrido' }]),
+    { id: 'recorrido', texto: 'Recorrido' },
   ]
   const indice = Math.max(0, apartados.findIndex((a) => a.id === apartado))
 
@@ -337,22 +341,19 @@ function Publicacion({
         </div>
 
         <InfoPublicacion pub={pub} />
-        {esEnsayo && <TenerEnCuenta texto={pub.info?.tener_en_cuenta} />}
       </div>
 
       <div ref={marca} aria-hidden="true" />
 
       {/* key: cada apartado entra con su propio fundido */}
       <div key={apartado} className="seccion animate-aparecer border-t border-oro/20 pt-5">
+        {/* Sin buscarte: el buscador arriba y el cuadrante debajo, a la vista */}
         {apartado === 'mia' && (
           !yo ? (
-            // Sin buscarte ya se ven los turnos, con los colores de todos
             <div className="space-y-7">
               <Buscador personas={personas} onElegir={onElegir} />
               <CuadranteCompleto pub={pub} marcas={marcas} resaltarId={null} />
             </div>
-          ) : esEnsayo ? (
-            <FichaEnsayo ensayo={pub} persona={yo} marcas={marcas} onCambiar={onOlvidar} />
           ) : (
             <FichaCostalero
               procesion={pub}
@@ -370,7 +371,7 @@ function Publicacion({
           <CuadranteCompleto pub={pub} marcas={marcas} resaltarId={yo?.id || null} />
         )}
 
-        {apartado === 'recorrido' && !esEnsayo && <Recorrido procesion={pub} onVer3D={abrir3D} />}
+        {apartado === 'recorrido' && <Recorrido procesion={pub} onVer3D={abrir3D} />}
       </div>
 
       {ver3D && (
@@ -430,13 +431,10 @@ function Publicacion({
 //  turno arriba; de entrada se abre el tuyo si ya te has buscado.
 // =============================================================
 function CuadranteCompleto({ pub, marcas, resaltarId }) {
-  const grupos = useMemo(() => (pub.clase === 'ensayo'
-    ? [{ pieza: 'trono', titulo: 'Turno', cuadrante: pub.cuadrante }]
-    : [
-        { pieza: 'trono', titulo: PIEZAS.trono.nombre, cuadrante: pub.cuadrante_trono },
-        { pieza: 'cruz', titulo: 'Cruz', cuadrante: pub.lleva_cruz ? pub.cuadrante_cruz : null },
-      ]
-  ).filter((g) => Array.isArray(g.cuadrante) && g.cuadrante.length > 0), [pub])
+  const grupos = useMemo(() => [
+    { pieza: 'trono', titulo: PIEZAS.trono.nombre, cuadrante: pub.cuadrante_trono },
+    { pieza: 'cruz', titulo: 'Cruz', cuadrante: pub.lleva_cruz ? pub.cuadrante_cruz : null },
+  ].filter((g) => Array.isArray(g.cuadrante) && g.cuadrante.length > 0), [pub])
 
   // Turnos en los que voy yo:  "trono-A", "cruz-1"...
   const mios = useMemo(() => {

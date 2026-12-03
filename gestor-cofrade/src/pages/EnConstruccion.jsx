@@ -4,6 +4,7 @@
 
 import { Link } from 'react-router-dom'
 import { Page, PageHeader, Vacio } from '../components/ui'
+import Icono from '../components/Icono'
 
 export default function EnConstruccion({ titulo, icono, descripcion, puntos = [] }) {
   return (
@@ -12,11 +13,11 @@ export default function EnConstruccion({ titulo, icono, descripcion, puntos = []
 
       <div className="card">
         <Vacio
-          icono="🚧"
+          icono="tabler:barrier-block"
           titulo="Módulo en construcción"
           texto="Este apartado se construirá en el siguiente paso del proyecto."
         >
-          <Link to="/" className="btn-ghost">← Volver al inicio</Link>
+          <Link to="/" className="btn-ghost"><Icono i="tabler:arrow-left" /> Volver al inicio</Link>
         </Vacio>
 
         {puntos.length > 0 && (
@@ -25,7 +26,7 @@ export default function EnConstruccion({ titulo, icono, descripcion, puntos = []
             <ul className="space-y-2">
               {puntos.map((p, i) => (
                 <li key={i} className="flex items-start gap-2.5 text-sm text-slate-600">
-                  <span className="text-oro-dark mt-0.5">▸</span>
+                  <span className="text-oro-dark mt-0.5"><Icono i="tabler:chevron-right" /></span>
                   <span>{p}</span>
                 </li>
               ))}

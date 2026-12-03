@@ -20,6 +20,12 @@ export default {
           light: '#e8d08c',
           dark: '#97820B',
         },
+        // Rojo de la cruz del escudo de la Mayordomia
+        rojo: {
+          DEFAULT: '#A10709',
+          light: '#C8292B',
+          dark: '#6E0506',
+        },
       },
       fontFamily: {
         serif: ['Georgia', 'Cambria', 'serif'],
