@@ -274,7 +274,7 @@ export default function Trono({
                   const v = stats.porVara[vara]
                   return (
                     <p key={vara} className="text-[10px] text-morado/70 text-center font-semibold">
-                      Total: {v.media > 0 ? `${v.media.toFixed(0)} cm` : '—'} · {v.peso.toFixed(0)} kg
+                      Total: {v.media > 0 ? `${v.media.toFixed(0)} cm` : '—'}
                     </p>
                   )
                 })}
@@ -285,7 +285,7 @@ export default function Trono({
               </div>
 
               {/* ---- Panel de estadísticas ---- */}
-              <EstadisticasTurno stats={stats} turno={turno} />
+              <EstadisticasTurno stats={stats} turno={turno} pieza={pieza} />
             </div>
           </div>
         )
@@ -465,38 +465,67 @@ function Posicion({
           : (persona.altura || '—')}
       </span>
 
-      <span className="flex gap-0.5 shrink-0 rounded group-hover:bg-inherit [@media(hover:hover)]:absolute [@media(hover:hover)]:right-1 [@media(hover:hover)]:inset-y-0 [@media(hover:hover)]:my-auto [@media(hover:hover)]:h-fit [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:group-hover:pointer-events-auto">
-        {onInfo && (
-          <button
-            onClick={onInfo}
-            className={`px-0.5 rounded hover:bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity ${fondoOscuro ? 'text-white' : 'text-slate-400 hover:text-sky-600'}`}
-            title="Ver su orden procesional"
-          >
-            <Icono i="tabler:info-circle" />
-          </button>
-        )}
-        {!soloLectura && (
-          <>
-            <button
-              onClick={onBloquear}
-              className={`px-0.5 rounded hover:bg-black/10 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity ${fondoOscuro ? 'text-white' : 'text-slate-400 hover:text-morado'}`}
-              title={persona.bloqueado ? 'Desbloquear' : 'Bloquear en esta posición'}
+      {/* Acciones: siempre visibles y en su propio hueco, para que
+          nunca tapen la altura. El hueco de la ✕ se reserva también
+          cuando está bloqueado, así la casilla no cambia de tamaño. */}
+      {(onInfo || !soloLectura) && (
+        <span className="flex items-center gap-0.5 shrink-0 -mr-1">
+          {onInfo && (
+            <BotonIcono
+              onClick={onInfo}
+              oscuro={fondoOscuro}
+              hover="hover:text-sky-600"
+              title="Ver su orden procesional"
             >
-              <Icono i={persona.bloqueado ? 'tabler:lock-open' : 'tabler:lock'} />
-            </button>
-            {!persona.bloqueado && (
-              <button
-                onClick={onQuitar}
-                className={`px-0.5 rounded hover:bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity ${fondoOscuro ? 'text-white' : 'text-slate-400 hover:text-red-500'}`}
-                title="Quitar de esta posición"
+              <Icono i="tabler:info-circle" className="text-base" />
+            </BotonIcono>
+          )}
+          {!soloLectura && (
+            <>
+              <BotonIcono
+                onClick={onBloquear}
+                oscuro={fondoOscuro}
+                hover="hover:text-morado"
+                activo={persona.bloqueado}
+                title={persona.bloqueado ? 'Desbloquear' : 'Bloquear en esta posición'}
               >
-                <Icono i="tabler:x" />
-              </button>
-            )}
-          </>
-        )}
-      </span>
+                <Icono i={persona.bloqueado ? 'tabler:lock-open' : 'tabler:lock'} className="text-base" />
+              </BotonIcono>
+              {persona.bloqueado ? (
+                <span className="w-6 h-6 shrink-0" aria-hidden="true" />
+              ) : (
+                <BotonIcono
+                  onClick={onQuitar}
+                  oscuro={fondoOscuro}
+                  hover="hover:text-red-500"
+                  title="Quitar de esta posición"
+                >
+                  <Icono i="tabler:x" className="text-base" />
+                </BotonIcono>
+              )}
+            </>
+          )}
+        </span>
+      )}
     </div>
+  )
+}
+
+// --- Botones de icono de cada casilla ---
+function BotonIcono({ onClick, oscuro, hover, activo, title, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      aria-label={title}
+      className={`grid place-items-center w-6 h-6 shrink-0 rounded transition-colors
+                  hover:bg-black/10
+                  ${oscuro ? 'text-white/85 hover:text-white'
+                    : activo ? 'text-morado' : `text-slate-400 ${hover}`}`}
+    >
+      {children}
+    </button>
   )
 }
 

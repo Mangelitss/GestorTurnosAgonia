@@ -13,10 +13,17 @@ import { fileURLToPath, URL } from 'node:url'
 // =============================================================
 
 const nucleo = fileURLToPath(new URL('../gestor-cofrade/src/lib', import.meta.url))
+// La vista 3D del recorrido es un componente del panel: se usa tal cual
+const panel = fileURLToPath(new URL('../gestor-cofrade/src', import.meta.url))
 
 export default defineConfig({
   plugins: [react()],
-  resolve: { alias: { '@nucleo': nucleo } },
+  resolve: {
+    alias: { '@nucleo': nucleo, '@panel': panel },
+    // Lo que importa el codigo del panel (React, MapLibre) se toma de
+    // aqui: dos copias de React romperian los hooks.
+    dedupe: ['react', 'react-dom', 'maplibre-gl'],
+  },
   server: {
     port: 5174,
     open: true,

@@ -12,7 +12,7 @@
 //  apartados van abajo, al alcance del pulgar.
 // =============================================================
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   leerPortal, claveRecordada, recordarClave, personasDe,
@@ -20,6 +20,8 @@ import {
 import { TIPOS_PROCESION, PIEZAS } from '@nucleo/constantes'
 import { marcasDe } from '@nucleo/portal'
 import { ocupantes } from '@nucleo/cuadrante'
+import { tramosOrdenados } from '@nucleo/conflictos'
+import { coordsDeRecorrido } from '@nucleo/mapa'
 import { fechaLarga, normalizar } from './lib/texto'
 import PantallaCodigo from './components/PantallaCodigo'
 import Buscador from './components/Buscador'
@@ -30,6 +32,10 @@ import InfoPublicacion from './components/InfoPublicacion'
 import Leyenda from './components/Leyenda'
 import Toques from './components/Toques'
 import { Cargando, Aviso, Vacio, Filete } from './components/ui'
+
+// La vista 3D es la misma del panel. Va aparte (MapLibre pesa) y
+// solo se descarga si alguien la abre.
+const Recorrido3D = lazy(() => import('@panel/components/Recorrido3D'))
 
 // Se recuerda el NOMBRE, no el id: los ids cambian de una
 // publicacion a otra (son seudonimos), el nombre no.
@@ -58,6 +64,9 @@ export default function App() {
   const [seleccion, setSeleccion] = useState(null)
   const [apartado, setApartado] = useState('mia')       // mia | cuadrante | recorrido
   const [miNombre, setMiNombre] = useState(nombreRecordado)
+  // Al buscarte se baja solo hasta el tramo a tramo (una vez)
+  const [saltarATramos, setSaltarATramos] = useState(false)
+  const yaSaltado = useCallback(() => setSaltarATramos(false), [])
 
   const leidoEn = useRef(0)
 
@@ -121,6 +130,7 @@ export default function App() {
   function elegir(persona) {
     setMiNombre(persona.nombre)
     recordarNombre(persona.nombre)
+    setSaltarATramos(true)
   }
 
   function olvidar() {
@@ -186,6 +196,8 @@ export default function App() {
                 onApartado={setApartado}
                 onElegir={elegir}
                 onOlvidar={olvidar}
+                saltarATramos={saltarATramos}
+                onSaltado={yaSaltado}
               />
             )}
           </>
@@ -283,7 +295,15 @@ const ICONOS_APARTADO = {
   recorrido: 'M6.5 20.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM17.5 7.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM6.5 16.5V9a3.5 3.5 0 0 1 3.5-3.5h5.5M17.5 7.5V15a3.5 3.5 0 0 1-3.5 3.5H8.5',
 }
 
-function Publicacion({ pub, personas, marcas, yo, apartado, onApartado, onElegir, onOlvidar }) {
+function Publicacion({
+  pub, personas, marcas, yo, apartado, onApartado, onElegir, onOlvidar, saltarATramos, onSaltado,
+}) {
+  const [ver3D, setVer3D] = useState(false)
+
+  // Recorrido en 3D: solo si el cuadrillero ha subido la ruta
+  const coords = useMemo(() => coordsDeRecorrido({ puntos: pub.recorrido || [] }), [pub])
+  const tramos3D = useMemo(() => tramosOrdenados(pub.tramos || []), [pub.tramos])
+  const abrir3D = coords.length >= 2 && tramos3D.length > 0 ? () => setVer3D(true) : null
   // Marca invisible justo encima del contenido de cada apartado
   const marca = useRef(null)
   const primeraVez = useRef(true)
@@ -335,7 +355,15 @@ function Publicacion({ pub, personas, marcas, yo, apartado, onApartado, onElegir
               <CuadranteCompleto pub={pub} marcas={marcas} resaltarId={null} />
             </div>
           ) : (
-            <FichaCostalero procesion={pub} persona={yo} marcas={marcas} onCambiar={onOlvidar} />
+            <FichaCostalero
+              procesion={pub}
+              persona={yo}
+              marcas={marcas}
+              onCambiar={onOlvidar}
+              saltarATramos={saltarATramos}
+              onSaltado={onSaltado}
+              onVer3D={abrir3D}
+            />
           )
         )}
 
@@ -343,8 +371,22 @@ function Publicacion({ pub, personas, marcas, yo, apartado, onApartado, onElegir
           <CuadranteCompleto pub={pub} marcas={marcas} resaltarId={yo?.id || null} />
         )}
 
-        {apartado === 'recorrido' && <Recorrido procesion={pub} />}
+        {apartado === 'recorrido' && <Recorrido procesion={pub} onVer3D={abrir3D} />}
       </div>
+
+      {ver3D && (
+        <Suspense fallback={<div className="fixed inset-0 z-[70] grid place-items-center bg-[#050307]"><Cargando /></div>}>
+          <Recorrido3D
+            abierto={ver3D}
+            onCerrar={() => setVer3D(false)}
+            coords={coords}
+            tramos={tramos3D}
+            titulo={pub.nombre}
+            subtitulo="Recorrido procesional"
+            llevaCruz={pub.lleva_cruz}
+          />
+        </Suspense>
+      )}
 
       {/* ---- Apartados: abajo, al alcance del pulgar ---- */}
       {createPortal(
@@ -424,6 +466,8 @@ function CuadranteCompleto({ pub, marcas, resaltarId }) {
 
   return (
     <div className="space-y-4">
+      <Leyenda pub={pub} conYo={!!resaltarId} />
+
       {/* ---- Selector de turno ---- */}
       <div className="space-y-2.5">
         {grupos.map(({ pieza, titulo, cuadrante }) => (
@@ -461,8 +505,6 @@ function CuadranteCompleto({ pub, marcas, resaltarId }) {
           </div>
         ))}
       </div>
-
-      <Leyenda marcas={marcas} conYo={!!resaltarId} />
 
       <CuadranteTurno
         key={`${grupo.pieza}-${turno.id}`}

@@ -10,7 +10,7 @@
 
 import { PIEZAS } from '@nucleo/constantes'
 import { limpiarNombre } from '../lib/datos'
-import { ESTILO_MARCA } from './Leyenda'
+import { ESTILO_MARCA, ESTILO_NORMAL } from './Leyenda'
 
 export default function CuadranteTurno({ turno, pieza = 'trono', resaltarId = null, marcas = {} }) {
   if (!turno) return null
@@ -110,17 +110,17 @@ function Lista({ gente, resaltarId, marcas }) {
           )
         }
 
+        // Tu casilla lleva el mismo color que la de los demas (el de lo
+        // que haces); solo se distingue por el marco dorado.
         const yo = resaltarId && p.costalero_id === resaltarId
-        const marca = ESTILO_MARCA[marcas[p.costalero_id]]
+        const color = ESTILO_MARCA[marcas[p.costalero_id]] || ESTILO_NORMAL
 
         return (
           <li
             key={i}
             className={`flex min-h-[36px] items-center rounded-[2px] border px-1.5 py-1 text-[11px]
-                        leading-tight sm:px-2 sm:text-xs ${
-                          yo
-                            ? 'animate-resplandor border-oro-pale bg-oro font-extrabold text-morado-black'
-                            : marca || 'border-oro/15 bg-morado-black/60 text-crema/90'
+                        leading-tight sm:px-2 sm:text-xs ${color} ${
+                          yo ? 'animate-resplandor font-extrabold outline outline-2 outline-oro-pale' : ''
                         }`}
           >
             <span className="min-w-0 break-words font-semibold [hyphens:auto]" lang="es">

@@ -25,6 +25,8 @@
 // =============================================================
 
 import { ocupantes } from './cuadrante'
+import { cargaPorCostalero, tramosOrdenados } from './conflictos'
+import { coordsDeRecorrido, simplificar, puntosParaGuardar } from './mapa'
 
 // -------------------------------------------------------------
 //  CODIGO DE ACCESO
@@ -155,6 +157,14 @@ function textoLimpio(s) {
   return String(s || '').trim()
 }
 
+// Ruta del recorrido para la vista 3D: solo los puntos, aligerados
+// (un punto cada pocos metros basta y el documento pesa menos).
+function rutaLimpia(recorrido) {
+  const coords = coordsDeRecorrido(recorrido)
+  if (coords.length < 2) return null
+  return puntosParaGuardar(simplificar(coords, 4, 1500))
+}
+
 export function instantaneaProcesion(p) {
   const alias = seudonimos()
   const info = infoWeb(p)
@@ -180,6 +190,7 @@ export function instantaneaProcesion(p) {
       avisos: (info.avisos || []).map(textoLimpio).filter(Boolean),
     },
     normativa: textoLimpio(p.normativa),
+    recorrido: rutaLimpia(p.recorrido),
     tramos: (p.tramos || []).map((t) => ({
       id: t.id,
       nombre: t.nombre || '',
@@ -190,6 +201,8 @@ export function instantaneaProcesion(p) {
       turno_trono: t.turno_trono || null,
       turno_cruz: p.lleva_cruz ? t.turno_cruz || null : null,
       texto: textoLimpio(t.texto),
+      // Punto de la ruta (0..1) donde acaba el tramo: lo usa la vista 3D
+      fin_ruta: typeof t.fin_ruta === 'number' ? t.fin_ruta : null,
     })),
     cuadrante_trono,
     cuadrante_cruz,
@@ -227,22 +240,29 @@ export function tamanoAproximado(portal) {
 //  COLORES DEL CUADRANTE (lo que explica la leyenda)
 // -------------------------------------------------------------
 
+// Una sola marca por costalero, la mas seria:
+//   🟠 dos tramos seguidos  >  🔵 trono y cruz  >  🟡 repite turno
 export const MARCAS = {
-  repite_trono: {
-    id: 'repite_trono',
-    nombre: 'Repite en el trono',
-    descripcion: 'Carga en más de un turno del trono.',
-  },
-  repite_cruz: {
-    id: 'repite_cruz',
-    nombre: 'Repite en la cruz',
-    descripcion: 'Carga en más de un turno de la cruz guía.',
+  tramos_seguidos: {
+    id: 'tramos_seguidos',
+    nombre: 'Dos tramos seguidos',
+    descripcion: 'Carga en dos tramos seguidos, sea en el trono o en la cruz.',
   },
   trono_y_cruz: {
     id: 'trono_y_cruz',
     nombre: 'Trono y cruz',
     descripcion: 'Carga en el trono y también en la cruz guía.',
   },
+  repite: {
+    id: 'repite',
+    nombre: 'Repite turno',
+    descripcion: 'Sale en más de un turno.',
+  },
+}
+
+// Marcas que explica la leyenda (los ensayos ya no se publican)
+export function marcasPosibles() {
+  return [MARCAS.repite, MARCAS.trono_y_cruz, MARCAS.tramos_seguidos]
 }
 
 function turnosDe(cuadrante) {
@@ -256,26 +276,38 @@ function turnosDe(cuadrante) {
   return mapa
 }
 
-// id -> marca (una sola, la mas llamativa)
+// Quien carga en dos tramos seguidos de la misma fase (entre la ida
+// y el regreso hay descanso, asi que ese salto no cuenta)
+function enTramosSeguidos(pub) {
+  const orden = tramosOrdenados(pub.tramos || [])
+  const ids = new Set()
+  Object.entries(cargaPorCostalero(pub)).forEach(([id, cargas]) => {
+    const indices = [...new Set(cargas.map((c) => c.indiceGlobal))].sort((a, b) => a - b)
+    for (let k = 1; k < indices.length; k++) {
+      const a = orden[indices[k - 1]], b = orden[indices[k]]
+      if (indices[k] === indices[k - 1] + 1 && (a?.fase || 'ida') === (b?.fase || 'ida')) {
+        ids.add(id)
+        break
+      }
+    }
+  })
+  return ids
+}
+
+// id -> marca (una sola, la mas seria)
 export function marcasDe(pub) {
   const salida = {}
   if (!pub) return salida
 
   const trono = turnosDe(pub.cuadrante_trono)
-  const cruz = turnosDe(pub.cuadrante_cruz)
+  const cruz = turnosDe(pub.lleva_cruz ? pub.cuadrante_cruz : null)
+  const seguidos = enTramosSeguidos(pub)
   const ids = new Set([...Object.keys(trono), ...Object.keys(cruz)])
 
   ids.forEach((id) => {
-    if (trono[id] && cruz[id]) salida[id] = 'trono_y_cruz'
-    else if (trono[id]?.size > 1) salida[id] = 'repite_trono'
-    else if (cruz[id]?.size > 1) salida[id] = 'repite_cruz'
+    if (seguidos.has(id)) salida[id] = 'tramos_seguidos'
+    else if (trono[id] && cruz[id]) salida[id] = 'trono_y_cruz'
+    else if (trono[id]?.size > 1 || cruz[id]?.size > 1) salida[id] = 'repite'
   })
   return salida
-}
-
-// Marcas que aparecen de verdad en una publicacion (para no
-// enseñar en la leyenda colores que no salen)
-export function marcasPresentes(marcas) {
-  const usadas = new Set(Object.values(marcas))
-  return Object.values(MARCAS).filter((m) => usadas.has(m.id))
 }
