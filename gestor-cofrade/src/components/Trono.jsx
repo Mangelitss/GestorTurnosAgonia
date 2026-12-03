@@ -454,38 +454,101 @@ function Posicion({
           : (persona.altura || '—')}
       </span>
 
-      <span className="flex gap-0.5 shrink-0 rounded group-hover:bg-inherit [@media(hover:hover)]:absolute [@media(hover:hover)]:right-1 [@media(hover:hover)]:inset-y-0 [@media(hover:hover)]:my-auto [@media(hover:hover)]:h-fit [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:group-hover:pointer-events-auto">
-        {onInfo && (
-          <button
-            onClick={onInfo}
-            className={`px-0.5 rounded hover:bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity ${fondoOscuro ? 'text-white' : 'text-slate-400 hover:text-sky-600'}`}
-            title="Ver su orden procesional"
-          >
-            ℹ️
-          </button>
-        )}
-        {!soloLectura && (
-          <>
-            <button
-              onClick={onBloquear}
-              className={`px-0.5 rounded hover:bg-black/10 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity ${fondoOscuro ? 'text-white' : 'text-slate-400 hover:text-morado'}`}
-              title={persona.bloqueado ? 'Desbloquear' : 'Bloquear en esta posición'}
+      {/* Acciones: siempre visibles y en su propio hueco, para que
+          nunca tapen la altura. El hueco de la ✕ se reserva también
+          cuando está bloqueado, así la casilla no cambia de tamaño. */}
+      {(onInfo || !soloLectura) && (
+        <span className="flex items-center gap-0.5 shrink-0 -mr-1">
+          {onInfo && (
+            <BotonIcono
+              onClick={onInfo}
+              oscuro={fondoOscuro}
+              hover="hover:text-sky-600"
+              title="Ver su orden procesional"
             >
-              {persona.bloqueado ? '🔓' : '🔒'}
-            </button>
-            {!persona.bloqueado && (
-              <button
-                onClick={onQuitar}
-                className={`px-0.5 rounded hover:bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity ${fondoOscuro ? 'text-white' : 'text-slate-400 hover:text-red-500'}`}
-                title="Quitar de esta posición"
+              <IconoInfo />
+            </BotonIcono>
+          )}
+          {!soloLectura && (
+            <>
+              <BotonIcono
+                onClick={onBloquear}
+                oscuro={fondoOscuro}
+                hover="hover:text-morado"
+                activo={persona.bloqueado}
+                title={persona.bloqueado ? 'Desbloquear' : 'Bloquear en esta posición'}
               >
-                ✕
-              </button>
-            )}
-          </>
-        )}
-      </span>
+                <IconoCandado abierto={persona.bloqueado} />
+              </BotonIcono>
+              {persona.bloqueado ? (
+                <span className="w-6 h-6 shrink-0" aria-hidden="true" />
+              ) : (
+                <BotonIcono
+                  onClick={onQuitar}
+                  oscuro={fondoOscuro}
+                  hover="hover:text-red-500"
+                  title="Quitar de esta posición"
+                >
+                  <IconoCerrar />
+                </BotonIcono>
+              )}
+            </>
+          )}
+        </span>
+      )}
     </div>
+  )
+}
+
+// --- Botones de icono de cada casilla ---
+function BotonIcono({ onClick, oscuro, hover, activo, title, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      aria-label={title}
+      className={`grid place-items-center w-6 h-6 shrink-0 rounded transition-colors
+                  hover:bg-black/10
+                  ${oscuro ? 'text-white/85 hover:text-white'
+                    : activo ? 'text-morado' : `text-slate-400 ${hover}`}`}
+    >
+      {children}
+    </button>
+  )
+}
+
+const propsSvg = {
+  width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none',
+  stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round',
+  'aria-hidden': true,
+}
+
+function IconoInfo() {
+  return (
+    <svg {...propsSvg}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5" />
+      <path d="M12 7.5h.01" />
+    </svg>
+  )
+}
+
+function IconoCandado({ abierto }) {
+  return (
+    <svg {...propsSvg}>
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d={abierto ? 'M8 11V7a4 4 0 0 1 7.5-2' : 'M8 11V7a4 4 0 0 1 8 0v4'} />
+    </svg>
+  )
+}
+
+function IconoCerrar() {
+  return (
+    <svg {...propsSvg}>
+      <path d="M6 6l12 12" />
+      <path d="M18 6L6 18" />
+    </svg>
   )
 }
 
