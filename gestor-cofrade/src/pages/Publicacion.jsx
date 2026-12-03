@@ -26,6 +26,7 @@ import { leerProcesiones, indexarCenso, tramosSinTurno, esArchivada } from '../l
 import { leerCenso } from '../lib/censo'
 import { detectarConflictos } from '../lib/conflictos'
 import { TIPOS_PROCESION } from '../lib/constantes'
+import { fechaBonitaConAnio } from '../lib/calendario'
 import { COL } from '../lib/firebase'
 import { P } from '../lib/roles'
 import { useAuth, nombreConComa } from '../context/AuthContext'
