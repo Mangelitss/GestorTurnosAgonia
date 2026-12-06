@@ -129,7 +129,7 @@ export default function ListaAsistencia({
         <>
           <ul className="flex-1 min-h-0 overflow-y-auto p-2 space-y-1.5">
             {visibles.length === 0 ? (
-              <li className="text-sm text-slate-400 text-center py-8">Nadie en este filtro.</li>
+              <li className="text-sm text-slate-500 text-center py-8">Nadie en este filtro.</li>
             ) : visibles.map((p) => (
               <FilaAsistencia
                 key={p.costalero_id}
@@ -149,7 +149,7 @@ export default function ListaAsistencia({
             <div className="p-3 border-t border-slate-200 space-y-2">
               {estado === PASE.EN_CURSO ? (
                 <>
-                  <p className="text-[11px] text-slate-500 leading-snug">
+                  <p className="text-xs text-slate-500 leading-snug">
                     Al cerrar el pase te propondré cómo dejar el turno con los que han venido.
                   </p>
                   <button
@@ -162,7 +162,7 @@ export default function ListaAsistencia({
                 </>
               ) : (
                 <>
-                  <p className="text-[11px] text-slate-500 leading-snug">
+                  <p className="text-xs text-slate-500 leading-snug">
                     Si alguien llega tarde o se va, márcalo aquí y te propondré cómo dejar el turno.
                   </p>
                   <button type="button" onClick={onReabrirPase} className="text-xs font-semibold text-rojo hover:underline">
@@ -210,11 +210,11 @@ function FilaAsistencia({ persona: p, presente, sorpresa, letras, censoPorId, ed
         <span className="flex-1 min-w-0">
           <span className="flex items-center gap-1.5">
             <span className="flex-1 min-w-0 truncate text-sm font-medium text-slate-800">{p.nombre}</span>
-            {sigla && <span className="text-[9px] font-bold text-sky-600">({sigla})</span>}
-            <span className="text-[11px] text-slate-500 tabular-nums shrink-0">{p.altura} cm</span>
+            {sigla && <span className="text-xs font-bold text-morado-light">({sigla})</span>}
+            <span className="text-xs text-slate-500 tabular-nums shrink-0">{p.altura} cm</span>
           </span>
           {(sorpresa || letras) && (
-            <span className="flex items-center gap-1.5 text-[11px] mt-0.5">
+            <span className="flex items-center gap-1.5 text-xs mt-0.5">
               {sorpresa && <span className="chip bg-amber-100 text-amber-800">Sin avisar</span>}
               {presente && letras && <LineaTurnos letras={letras} />}
             </span>

@@ -86,7 +86,7 @@ export default function ModalPropuesta({
               }`}
             >
               <p className="font-semibold text-sm text-slate-800 flex items-center gap-2">
-                <Icono i={elegida === o.id ? 'tabler:circle-check-filled' : 'tabler:circle'} className="text-oro-dark" />
+                <Icono i={elegida === o.id ? 'tabler:circle-check-filled' : 'tabler:circle'} className="text-oro-texto" />
                 {o.titulo}
               </p>
               <p className="text-xs text-slate-500 mt-1">{o.texto}</p>
@@ -133,7 +133,7 @@ export default function ModalPropuesta({
                     />
                     <span className="min-w-0">
                       <span className="font-medium text-slate-800">{persona.nombre}</span>
-                      <span className="text-xs text-slate-400"> · {persona.altura} cm</span>
+                      <span className="text-xs text-slate-500"> · {persona.altura} cm</span>
                       <span className={`block text-xs ${puesto ? 'text-slate-500' : 'text-amber-700'}`}>
                         {puesto || (incluido ? 'No cabe sin romper alturas u hombros' : 'Se queda sin colocar')}
                       </span>
@@ -203,7 +203,7 @@ export default function ModalPropuesta({
                 <li key={c.persona.costalero_id} className="px-3 py-1.5 text-xs">
                   <b className="text-slate-700">{c.persona.nombre}</b>:{' '}
                   <span className="text-slate-500">{c.de.join(' · ')}</span>{' '}
-                  <Icono i="tabler:arrow-right" className="text-slate-400" />{' '}
+                  <Icono i="tabler:arrow-right" className="text-slate-500" />{' '}
                   <span className="text-slate-700">{c.a.join(' · ')}</span>
                 </li>
               ))}
@@ -270,7 +270,7 @@ function Bloque({ icono, titulo, color, vacio, children }) {
           {children}
         </ul>
       ) : (
-        <p className="text-sm text-slate-400 border border-dashed border-slate-200 rounded-xl px-3 py-4 text-center">{vacio}</p>
+        <p className="text-sm text-slate-500 border border-dashed border-slate-200 rounded-xl px-3 py-4 text-center">{vacio}</p>
       )}
     </div>
   )

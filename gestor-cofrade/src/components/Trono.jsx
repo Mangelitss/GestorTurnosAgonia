@@ -214,7 +214,7 @@ export default function Trono({
               <div className={`grid ${cols} gap-3 mb-2`}>
                 {varas.map((vara) => (
                   <div key={vara} className={`text-center ${enMovil(vara)}`}>
-                    <p className="text-xs font-bold text-morado/60 uppercase tracking-widest">
+                    <p className="text-xs font-bold text-morado-light uppercase tracking-widest">
                       {vara}
                     </p>
                     {hombros?.[t]?.[vara]?.Delante && (
@@ -499,7 +499,7 @@ function Posicion({
             <BotonIcono
               onClick={onInfo}
               oscuro={fondoOscuro}
-              hover="hover:text-sky-600"
+              hover="hover:text-morado-light"
               title="Ver su orden procesional"
             >
               <Icono i="tabler:info-circle" className="text-base" />
@@ -547,7 +547,7 @@ function BotonIcono({ onClick, oscuro, hover, activo, title, children }) {
       className={`grid place-items-center w-6 h-6 shrink-0 rounded transition-colors
                   hover:bg-black/10
                   ${oscuro ? 'text-white/85 hover:text-white'
-                    : activo ? 'text-morado' : `text-slate-400 ${hover}`}`}
+                    : activo ? 'text-morado' : `text-slate-500 ${hover}`}`}
     >
       {children}
     </button>

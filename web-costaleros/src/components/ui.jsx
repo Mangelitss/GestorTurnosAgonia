@@ -89,7 +89,7 @@ export function Aviso({ tipo = 'info', children }) {
 export function Vacio({ titulo, texto }) {
   return (
     <div className="animate-subir py-14 text-center">
-      <Cruz tam={34} className="mx-auto mb-4 text-oro/60" />
+      <Cruz tam={34} className="mx-auto mb-4 text-oro-apagado" />
       <p className="titulo mb-2 text-[15px]">{titulo}</p>
       {texto && <p className="prosa mx-auto max-w-md text-oro-suave">{texto}</p>}
     </div>

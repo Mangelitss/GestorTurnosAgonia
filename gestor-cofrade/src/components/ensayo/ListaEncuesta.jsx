@@ -56,11 +56,11 @@ export default function ListaEncuesta({
 
       <ul className="flex-1 min-h-0 overflow-y-auto p-2 space-y-1">
         {encuesta.length === 0 ? (
-          <li className="text-sm text-slate-400 text-center py-8 px-3">
+          <li className="text-sm text-slate-500 text-center py-8 px-3">
             Apunta aquí a quienes respondieron que sí vendrían al ensayo.
           </li>
         ) : visibles.length === 0 ? (
-          <li className="text-sm text-slate-400 text-center py-8">Nadie con ese nombre.</li>
+          <li className="text-sm text-slate-500 text-center py-8">Nadie con ese nombre.</li>
         ) : visibles.map((p) => {
           const falta = paseEmpezado && !vinieron.has(p.costalero_id)
           return (
@@ -83,7 +83,7 @@ export default function ListaEncuesta({
                 <button
                   type="button"
                   onClick={() => onQuitar(p)}
-                  className="text-slate-300 hover:text-red-500 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus:opacity-100 transition shrink-0"
+                  className="text-slate-500 hover:text-red-500 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus:opacity-100 transition shrink-0"
                   title="Quitar de la encuesta"
                   aria-label={`Quitar a ${p.nombre} de la encuesta`}
                 >

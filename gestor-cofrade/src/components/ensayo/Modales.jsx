@@ -13,6 +13,7 @@ import {
 import SelectorAlgoritmo from '../SelectorAlgoritmo'
 import { Modal, Alerta } from '../ui'
 import Icono from '../Icono'
+import { plural } from '../../lib/plural'
 
 // =============================================================
 //  MODAL: GENERAR TURNOS
@@ -138,7 +139,7 @@ export function ModalGenerar({
         )}
         {capacidad > numAsistentes && (
           <Alerta tipo="aviso">
-            Faltan <b>{capacidad - numAsistentes}</b> persona(s) para llenar todos los turnos.
+            Faltan <b>{capacidad - numAsistentes}</b> {plural(capacidad - numAsistentes, 'persona', 'personas')} para llenar todos los turnos.
             Se completarán con los <b>más bajos del turno anterior</b>, marcados con <b>(R)</b>.
           </Alerta>
         )}
@@ -200,7 +201,7 @@ export function ModalRellenarHueco({ hueco, candidatos, censo, onCerrar, onElegi
 
       <div className="space-y-1 max-h-80 overflow-y-auto">
         {lista.length === 0 ? (
-          <p className="text-sm text-slate-400 text-center py-8">
+          <p className="text-sm text-slate-500 text-center py-8">
             {q.length >= 2 ? 'Sin resultados.' : 'Todos los disponibles están colocados.'}
           </p>
         ) : (
@@ -212,7 +213,7 @@ export function ModalRellenarHueco({ hueco, candidatos, censo, onCerrar, onElegi
                          hover:border-oro hover:bg-oro/5 transition text-left"
             >
               <span className="flex-1 min-w-0 truncate font-medium text-sm">{p.nombre}</span>
-              <span className="text-xs text-slate-400 shrink-0">{p.altura} cm</span>
+              <span className="text-xs text-slate-500 shrink-0">{p.altura} cm</span>
             </button>
           ))
         )}

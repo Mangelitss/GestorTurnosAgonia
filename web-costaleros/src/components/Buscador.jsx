@@ -48,7 +48,7 @@ export default function Buscador({ personas, onElegir }) {
                 style={{ animationDelay: `${Math.min(i, 8) * 50}ms`, animationDuration: '0.55s' }}
               >
                 <span className="truncate text-[15px] font-semibold text-crema">{p.nombre}</span>
-                <span className="shrink-0 text-xl leading-none text-oro/70" aria-hidden="true">›</span>
+                <span className="shrink-0 text-xl leading-none text-oro-apagado" aria-hidden="true">›</span>
               </button>
             ))
           )}

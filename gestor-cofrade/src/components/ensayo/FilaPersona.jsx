@@ -30,12 +30,12 @@ export default function FilaPersona({
         <span className="flex-1 min-w-0 truncate text-[13px] font-medium text-slate-800" title={p.nombre}>
           {p.nombre}
         </span>
-        {sigla && <span className="text-[9px] font-bold text-sky-600" title="Hombro preferido">({sigla})</span>}
-        {repite && <span className="text-[9px] font-bold text-amber-700" title="Puede repetir turno">R</span>}
-        <span className="text-[11px] text-slate-500 tabular-nums shrink-0">{p.altura} cm</span>
+        {sigla && <span className="text-xs font-bold text-morado-light" title="Hombro preferido">({sigla})</span>}
+        {repite && <span className="text-xs font-bold text-amber-700" title="Puede repetir turno">R</span>}
+        <span className="text-xs text-slate-500 tabular-nums shrink-0">{p.altura} cm</span>
         {children}
       </div>
-      {linea && <div className="text-[11px] mt-0.5 flex items-center gap-1.5 flex-wrap">{linea}</div>}
+      {linea && <div className="text-xs mt-0.5 flex items-center gap-1.5 flex-wrap">{linea}</div>}
     </li>
   )
 }
@@ -60,7 +60,7 @@ export function useFiltroLista(lista) {
   const controles = (
     <div className="flex items-center gap-2">
       <div className="relative flex-1 min-w-0">
-        <Icono i="tabler:search" className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+        <Icono i="tabler:search" className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
         <input
           className="input py-1.5 pl-8"
           value={texto}

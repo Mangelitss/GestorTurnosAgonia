@@ -74,7 +74,7 @@ export default function EstadisticasTurno({ stats, turno, pieza = 'trono' }) {
         )}
 
         <span className="flex-1" />
-        <span className="text-xs text-slate-400">
+        <span className="text-xs text-slate-500">
           {stats.mediaGeneral.toFixed(0)} cm de media
         </span>
       </div>
@@ -116,7 +116,7 @@ export default function EstadisticasTurno({ stats, turno, pieza = 'trono' }) {
                       {m.ocupadas ? `${m.media.toFixed(1)}` : '—'}
                       <span className="text-xs font-normal text-slate-500 ml-1">cm</span>
                     </p>
-                    <p className="text-[11px] text-slate-500 mt-1.5">
+                    <p className="text-xs text-slate-500 mt-1.5">
                       {m.ocupadas ? `${m.min}–${m.max} cm` : 'Sin costaleros'}
                     </p>
                   </div>
@@ -167,24 +167,24 @@ function MapaVaras({ stats, varas, pieza }) {
         {/* Nombres de las varas */}
         <div className="grid gap-2 mb-1.5" style={columnas}>
           {varas.map((vara) => (
-            <p key={vara} className="text-[10px] font-bold text-morado/60 uppercase tracking-widest text-center">
+            <p key={vara} className="text-xs font-bold text-morado-light uppercase tracking-widest text-center">
               {vara}
             </p>
           ))}
         </div>
 
-        <p className="text-[9px] font-semibold text-oro-dark uppercase tracking-[0.3em] text-center mb-1">
+        <p className="text-xs font-semibold text-oro-texto uppercase tracking-[0.3em] text-center mb-1">
           Delante
         </p>
         {fila('Delante')}
 
         {/* Barra del trono */}
         <div className="my-2 rounded-md bg-gradient-to-r from-morado-deep via-morado to-morado-deep py-1.5 text-center">
-          <span className="text-[10px] font-bold text-oro tracking-[0.5em]">{pieza === 'cruz' ? '† C R U Z †' : '† T R O N O †'}</span>
+          <span className="text-xs font-bold text-oro tracking-[0.5em]">{pieza === 'cruz' ? '† C R U Z †' : '† T R O N O †'}</span>
         </div>
 
         {fila('Detras')}
-        <p className="text-[9px] font-semibold text-oro-dark uppercase tracking-[0.3em] text-center mt-1">
+        <p className="text-xs font-semibold text-oro-texto uppercase tracking-[0.3em] text-center mt-1">
           Detrás
         </p>
 
@@ -194,12 +194,12 @@ function MapaVaras({ stats, varas, pieza }) {
             const v = stats.porVara[vara]
             return (
               <div key={vara} className="text-center rounded-md bg-slate-50 py-1.5">
-                <p className="text-[9px] text-slate-400 uppercase">Vara completa</p>
+                <p className="text-xs text-slate-500 uppercase">Vara completa</p>
                 <p className="text-sm font-bold text-morado tabular-nums leading-tight">
                   {v.ocupadas ? v.media.toFixed(1) : '—'}
-                  {v.ocupadas > 0 && <span className="text-[10px] font-normal text-slate-400 ml-0.5">cm</span>}
+                  {v.ocupadas > 0 && <span className="text-xs font-normal text-slate-500 ml-0.5">cm</span>}
                 </p>
-                <p className="text-[10px] text-slate-500 tabular-nums">
+                <p className="text-xs text-slate-500 tabular-nums">
                   {v.ocupadas > 1 ? `±${v.rango} cm · ` : ''}{v.ocupadas}/{v.plazas}
                 </p>
               </div>
@@ -222,22 +222,22 @@ function CeldaVara({ g }) {
     }`}>
       <p className="text-lg font-bold text-slate-700 tabular-nums leading-none">
         {g.ocupadas ? g.media.toFixed(1) : '—'}
-        {g.ocupadas > 0 && <span className="text-[10px] font-normal text-slate-400 ml-0.5">cm</span>}
+        {g.ocupadas > 0 && <span className="text-xs font-normal text-slate-500 ml-0.5">cm</span>}
       </p>
 
-      <p className="text-[11px] tabular-nums mt-1 space-x-1.5">
+      <p className="text-xs tabular-nums mt-1 space-x-1.5">
         {g.ocupadas > 1 && (
           <span className={alerta ? 'text-amber-800 font-bold' : 'text-slate-500'}>
             ±{g.rango} cm
           </span>
         )}
-        <span className={completa ? 'text-slate-400' : 'text-amber-700 font-semibold'}>
+        <span className={completa ? 'text-slate-500' : 'text-amber-700 font-semibold'}>
           {g.ocupadas}/{g.plazas}
         </span>
       </p>
 
       {g.sinTocar > 0 && (
-        <p className="text-[10px] text-red-600 font-semibold mt-0.5">
+        <p className="text-xs text-red-600 font-semibold mt-0.5">
           {g.sinTocar} sin tocar
         </p>
       )}
