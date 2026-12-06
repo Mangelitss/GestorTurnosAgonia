@@ -15,7 +15,7 @@ import { PIEZAS } from '@nucleo/constantes'
 import { colorTurno } from '@nucleo/mapa'
 import CuadranteTurno from './CuadranteTurno'
 import Leyenda from './Leyenda'
-import { Revelar, Rotulo } from './ui'
+import { Revelar, Rotulo, BotonRecorrido3D } from './ui'
 
 export default function FichaCostalero({
   procesion, persona, marcas = {}, onCambiar, saltarATramos = false, onSaltado, onVer3D,
@@ -84,15 +84,7 @@ export default function FichaCostalero({
           <p className="mt-4 font-texto text-[16px] italic text-oro-light/60">No apareces en ningún turno.</p>
         )}
 
-        {onVer3D && (
-          <button onClick={onVer3D} className="btn-linea mt-4 flex w-full items-center justify-center gap-2.5">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
-                 strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 2.5 3.5 7v10L12 21.5 20.5 17V7L12 2.5ZM3.5 7 12 11.5 20.5 7M12 11.5v10" />
-            </svg>
-            Ver el recorrido en 3D
-          </button>
-        )}
+        <BotonRecorrido3D onClick={onVer3D} className="mt-4" />
 
         {nota && (
           <div className="mt-3 border-l-2 border-oro pl-3.5">

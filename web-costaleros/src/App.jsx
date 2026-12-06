@@ -7,9 +7,9 @@
 //  (modulo "Web costaleros"), y solo mientras la tenga visible.
 //
 //  Pensada para el movil: lo primero que se ve son los avisos, las
-//  horas, el buscador y, debajo, el cuadrante turno a turno. Al
-//  buscarte sale tu orden procesional y tu turno completo. Los
-//  apartados van abajo, al alcance del pulgar.
+//  horas, el buscador y el recorrido en 3D (el cuadrante tiene su
+//  propio apartado). Al buscarte sale tu orden procesional y tu
+//  turno completo. Los apartados van abajo, al alcance del pulgar.
 // =============================================================
 
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -31,7 +31,7 @@ import Recorrido from './components/Recorrido'
 import InfoPublicacion from './components/InfoPublicacion'
 import Leyenda from './components/Leyenda'
 import Toques from './components/Toques'
-import { Cargando, Aviso, Vacio, Filete } from './components/ui'
+import { Cargando, Aviso, Vacio, Filete, BotonRecorrido3D } from './components/ui'
 
 // La vista 3D es la misma del panel. Va aparte (MapLibre pesa) y
 // solo se descarga si alguien la abre.
@@ -347,12 +347,12 @@ function Publicacion({
 
       {/* key: cada apartado entra con su propio fundido */}
       <div key={apartado} className="seccion animate-aparecer border-t border-oro/20 pt-5">
-        {/* Sin buscarte: el buscador arriba y el cuadrante debajo, a la vista */}
+        {/* Sin buscarte: solo el buscador y el recorrido en 3D */}
         {apartado === 'mia' && (
           !yo ? (
-            <div className="space-y-7">
+            <div className="space-y-5">
               <Buscador personas={personas} onElegir={onElegir} />
-              <CuadranteCompleto pub={pub} marcas={marcas} resaltarId={null} />
+              <BotonRecorrido3D onClick={abrir3D} />
             </div>
           ) : (
             <FichaCostalero

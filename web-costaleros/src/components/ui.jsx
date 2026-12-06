@@ -106,3 +106,17 @@ export function Rotulo({ children }) {
     </div>
   )
 }
+
+// Boton para abrir el recorrido en 3D (en Búscate, Lo mío y Recorrido)
+export function BotonRecorrido3D({ onClick, className = '' }) {
+  if (!onClick) return null
+  return (
+    <button onClick={onClick} className={`btn-linea flex w-full items-center justify-center gap-2.5 ${className}`}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
+           strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 2.5 3.5 7v10L12 21.5 20.5 17V7L12 2.5ZM3.5 7 12 11.5 20.5 7M12 11.5v10" />
+      </svg>
+      Ver el recorrido en 3D
+    </button>
+  )
+}
