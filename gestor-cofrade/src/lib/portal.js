@@ -241,12 +241,12 @@ export function tamanoAproximado(portal) {
 // -------------------------------------------------------------
 
 // Una sola marca por costalero, la mas seria:
-//   🟠 dos tramos seguidos  >  🔵 trono y cruz  >  🟡 repite turno
+//   🟠 refuerzo (dos tramos seguidos)  >  🔵 trono y cruz  >  🟡 repite turno
 export const MARCAS = {
   tramos_seguidos: {
     id: 'tramos_seguidos',
-    nombre: 'Dos tramos seguidos',
-    descripcion: 'Carga en dos tramos seguidos, sea en el trono o en la cruz.',
+    nombre: 'Refuerzo',
+    descripcion: 'Refuerza: carga en dos tramos seguidos, sea en el trono o en la cruz.',
   },
   trono_y_cruz: {
     id: 'trono_y_cruz',

@@ -9,6 +9,7 @@ import { VARAS } from './constantes'
 import { fechaBonita, MESES, rejillaMes, agruparPorFecha, DIAS_SEMANA } from './calendario'
 import { mediaAltura } from './cuadrante'
 import { tramosOrdenados } from './conflictos'
+import { marcasDe, MARCAS } from './portal'
 import iconos from './iconos.json'
 import { cuenta } from './plural'
 
@@ -23,16 +24,16 @@ function svgIcono(nombre, color = 'currentColor') {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 ${w} ${h}" style="vertical-align:-0.125em">${cuerpo}</svg>`
 }
 
-// El mismo icono, para usarlo desde CSS (content: url(...))
-function urlIcono(nombre, color) {
-  return `url("data:image/svg+xml,${encodeURIComponent(svgIcono(nombre, color))}")`
-}
-
 const CRUZ = svgIcono('tabler:cross')
 
-const CABECERA = `
+// La ventana del PDF es about:blank: las imagenes necesitan la
+// direccion completa del panel.
+const imagen = (nombre) => `${window.location.origin}/${nombre}`
+
+const CABECERA = () => `
+  <div class="fondo"><img src="${imagen('cristo_agonia.jpg')}" alt=""></div>
   <div class="cab">
-    <div class="cruz">${CRUZ}</div>
+    <img class="escudo" src="${imagen('escudo.png')}" alt="Escudo de la cofradía">
     <div>
       <h1>TERCIO DEL CRISTO DE LA AGONÍA Y MARÍA MAGDALENA</h1>
       <p>M.I. Mayordomía de Ntro. Padre Jesús Nazareno · Orihuela</p>
@@ -53,7 +54,14 @@ const ESTILOS = `
       display: flex; align-items: center; gap: 14px;
       border-bottom: 3px solid #D1B514; padding-bottom: 10px; margin-bottom: 16px;
     }
-    .cab .cruz { font-size: 30px; color: #4F1243; }
+    .cab .escudo { width: 44px; height: auto; display: block; }
+
+    /* --- El Cristo de fondo, en todas las páginas --- */
+    .fondo {
+      position: fixed; inset: 0; z-index: -1;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .fondo img { height: 92%; width: auto; opacity: .09; }
     .cab h1 { font-size: 14px; margin: 0; color: #4F1243; letter-spacing: 1px; }
     .cab p  { font-size: 10px; margin: 3px 0 0; color: #666; }
 
@@ -86,21 +94,36 @@ const ESTILOS = `
     }
 
     /* --- Rejilla de varas --- */
-    .rejilla { display: flex; gap: 8px; }
-    .col { flex: 1; }
+    .rejilla { display: flex; gap: 8px; justify-content: center; }
+    .col { flex: 1; min-width: 0; }
     .col h3 {
       font-size: 8px; margin: 0 0 4px; text-align: center;
       color: #4F1243; letter-spacing: 2px; text-transform: uppercase;
     }
-    table.p { width: 100%; border-collapse: collapse; font-size: 8.5px; }
+    table.p { width: 100%; border-collapse: collapse; font-size: 9px; table-layout: fixed; }
     table.p td {
-      padding: 2.5px 4px; border: 1px solid #eee; background: #fff;
+      padding: 3px 4px; border: 1px solid #ddd; background: rgba(255,255,255,.8); text-align: center;
     }
-    table.p td.n { width: 13px; color: #bbb; font-size: 7.5px; text-align: center; }
-    table.p td.a { text-align: right; color: #777; width: 30px; white-space: nowrap; }
-    tr.libre td { color: #ccc; font-style: italic; background: #fbfbfb; }
-    tr.bloq td { background: #f6f1f5; }
-    tr.bloq td.nom::before { content: ${urlIcono('tabler:lock', '#4F1243')}; margin-right: 3px; }
+    table.p td.n { width: 16px; color: #888; font-size: 7.5px; }
+    table.p td.a { color: #555; width: 30px; white-space: nowrap; }
+    table.p td.nom { white-space: nowrap; overflow: hidden; }
+    tr.libre td { color: #999; font-style: italic; background: #f4f4f4; }
+
+    /* --- Colores de cada costalero (los de la leyenda) --- */
+    tr.m-repite td { background: #fef9c3; }
+    tr.m-trono_y_cruz td { background: #e0f2fe; }
+    tr.m-tramos_seguidos td { background: #ffedd5; }
+    tr.m-repite td.nom { color: #713f12; }
+    tr.m-trono_y_cruz td.nom { color: #0c4a6e; }
+    tr.m-tramos_seguidos td.nom { color: #7c2d12; font-weight: bold; }
+
+    .leyenda {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px;
+      font-size: 9px; color: #333; margin: 0 0 14px; padding: 7px 10px;
+      border: 1px solid #e2d9a8; border-radius: 4px; background: #fff;
+    }
+    .leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+    .leyenda i { width: 18px; height: 11px; border: 1px solid; border-radius: 2px; display: inline-block; }
     .medias { display: flex; gap: 8px; margin-top: 4px; }
     .medias div { flex: 1; text-align: center; font-size: 7.5px; color: #999; }
 
@@ -168,7 +191,7 @@ function imprimir(titulo, cuerpo, orientacion = 'landscape') {
         <style>@page { size: A4 ${orientacion}; margin: 12mm; }</style>
       </head>
       <body>
-        ${CABECERA}
+        ${CABECERA()}
         ${cuerpo}
         <div class="pie">
           <span>Gestor Turnos · Cristo de la Agonía y María Magdalena</span>
@@ -186,9 +209,29 @@ function imprimir(titulo, cuerpo, orientacion = 'landscape') {
   win.document.write(html)
   win.document.close()
   win.focus()
-  // Damos un instante a que se apliquen los estilos
-  setTimeout(() => win.print(), 400)
+
+  // Espera a que carguen el escudo y el Cristo (como mucho 3 s)
+  const imagenes = [...win.document.images].map((img) => (img.complete
+    ? Promise.resolve()
+    : new Promise((ok) => { img.onload = ok; img.onerror = ok })))
+  const tope = new Promise((ok) => setTimeout(ok, 3000))
+
+  Promise.race([Promise.all(imagenes), tope]).then(() => {
+    ajustarNombres(win.document)
+    setTimeout(() => win.print(), 150)
+  })
   return true
+}
+
+// Un nombre largo baja de tamaño hasta caber en su celda, sin cortarse
+function ajustarNombres(documento) {
+  documento.querySelectorAll('td.nom').forEach((td) => {
+    let tam = parseFloat(documento.defaultView.getComputedStyle(td).fontSize)
+    while (td.scrollWidth > td.clientWidth && tam > 5.5) {
+      tam -= 0.25
+      td.style.fontSize = `${tam}px`
+    }
+  })
 }
 
 function escapar(s) {
@@ -217,7 +260,7 @@ export function pdfCuadrante(ensayo, cuadrante, titulo = 'Turno real') {
           if (!p) {
             return `<tr class="libre"><td class="n">${i + 1}</td><td>Libre</td><td class="a">—</td></tr>`
           }
-          return `<tr class="${p.bloqueado ? 'bloq' : ''}">
+          return `<tr>
             <td class="n">${i + 1}</td>
             <td class="nom">${escapar(p.nombre)}</td>
             <td class="a">${p.altura || '—'}</td>
@@ -347,6 +390,20 @@ export function pdfProcesion(procesion) {
   }
 
   const orden = tramosOrdenados(tramos)
+  const marcas = marcasDe(procesion)
+
+  // ---- Leyenda de colores ----
+  const muestra = (fondo, borde, texto) =>
+    `<span><i style="background:${fondo};border-color:${borde}"></i>${texto}</span>`
+  const leyenda = `
+    <div class="leyenda">
+      ${muestra('#fff', '#bbb', 'Un solo turno')}
+      ${muestra('#fef9c3', '#eab308', MARCAS.repite.nombre)}
+      ${lleva_cruz ? muestra('#e0f2fe', '#0ea5e9', MARCAS.trono_y_cruz.nombre) : ''}
+      ${muestra('#ffedd5', '#f97316', MARCAS.tramos_seguidos.nombre)}
+      ${muestra('#f4f4f4', '#ccc', 'Hueco libre')}
+    </div>
+  `
 
   // ---- Tabla de tramos ----
   const filasTramos = orden.map((t, i) => `
@@ -386,9 +443,10 @@ export function pdfProcesion(procesion) {
           const lista = turno.varas[vara]?.[seccion] || []
           const filas = lista.map((p, i) => {
             if (!p) return `<tr class="libre"><td class="n">${i + 1}</td><td>Libre</td><td class="a">—</td></tr>`
-            return `<tr class="${p.bloqueado ? 'bloq' : ''}">
+            const marca = p.costalero_id && marcas[p.costalero_id]
+            return `<tr class="${marca ? `m-${marca}` : ''}">
               <td class="n">${i + 1}</td>
-              <td class="nom">${escapar(p.nombre)}${p.repetidor ? ' (R)' : ''}</td>
+              <td class="nom">${escapar(p.nombre)}</td>
               <td class="a">${p.altura || '—'}</td>
             </tr>`
           }).join('')
@@ -450,6 +508,7 @@ export function pdfProcesion(procesion) {
     <h2 class="titulo">${escapar(nombre || 'Procesión')}</h2>
     <p class="subtitulo">Cuadrante oficial de costaleros</p>
     ${tablaTramos}
+    ${leyenda}
     ${bloqueCuadrante(cuadrante_trono, 'Trono', false)}
     ${lleva_cruz ? bloqueCuadrante(cuadrante_cruz, 'Cruz Guía', true) : ''}
     ${bloqueTextos}
