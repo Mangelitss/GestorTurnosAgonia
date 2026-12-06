@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
-  leerEnsayo, archivarEnsayo, reabrirEnsayo, ESTADOS, PASE,
+  leerEnsayo, archivarEnsayo, reabrirEnsayo, estadoEnsayo, PASE,
   esFormatoAntiguo, comoPersona, anadirPersona, quitarPersona, estaEn, idsDe,
   estadoPase, paseEmpezado as paseEmpezadoDe,
   disponibles, faltan as faltanDe, sinAvisar as sinAvisarDe,
@@ -504,7 +504,7 @@ export default function EnsayoDetalle() {
   if (cargando) return <Page><Cargando texto="Cargando ensayo…" /></Page>
   if (!ensayo || !abiertas) return null
 
-  const est = ESTADOS[ensayo.estado] || ESTADOS.abierto
+  const est = estadoEnsayo(ensayo)
   const faltanPlazas = cuadrante ? stats.libres : 0
   const origen = paseCerrado ? 'los que han venido' : 'los de la encuesta'
   const alternar = (lista) => setAbiertas((a) => ({ ...a, [lista]: !a[lista] }))
@@ -530,7 +530,7 @@ export default function EnsayoDetalle() {
               <button
                 onClick={() => setModalDatos(true)}
                 className="inline-flex items-center gap-1.5 rounded-full border border-oro
-                           bg-oro/15 px-3 py-1 text-xs font-semibold text-oro-dark shadow-sm
+                           bg-oro/15 px-3 py-1 text-xs font-semibold text-oro-texto shadow-sm
                            transition hover:bg-oro hover:text-morado-dark"
               >
                 <Icono i="tabler:pencil" /> Editar datos
@@ -538,7 +538,7 @@ export default function EnsayoDetalle() {
             )}
           </p>
           {ensayo.evento_id && (
-            <Link to="/calendario" className="text-xs text-slate-400 hover:text-morado mt-1 inline-flex items-center gap-1">
+            <Link to="/calendario" className="text-xs text-slate-500 hover:text-morado mt-1 inline-flex items-center gap-1">
               <Icono i="tabler:link" /> Unido a una convocatoria del calendario
             </Link>
           )}
@@ -738,7 +738,7 @@ export default function EnsayoDetalle() {
               {mapaCalor && (
                 <div className="card p-3">
                   <LeyendaCalor stats={estadisticasTurno(cuadrante[0], 'trono')} />
-                  <p className="text-[11px] text-slate-500 mt-2">
+                  <p className="text-xs text-slate-500 mt-2">
                     La vara flexiona unos {FLEXION_VARA_CM} cm. Quien esté por debajo de esa
                     diferencia respecto al más alto de su vara no llega a tocarla.
                   </p>

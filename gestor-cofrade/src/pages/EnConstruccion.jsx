@@ -26,7 +26,7 @@ export default function EnConstruccion({ titulo, icono, descripcion, puntos = []
             <ul className="space-y-2">
               {puntos.map((p, i) => (
                 <li key={i} className="flex items-start gap-2.5 text-sm text-slate-600">
-                  <span className="text-oro-dark mt-0.5"><Icono i="tabler:chevron-right" /></span>
+                  <span className="text-oro-texto mt-0.5"><Icono i="tabler:chevron-right" /></span>
                   <span>{p}</span>
                 </li>
               ))}

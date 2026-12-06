@@ -43,9 +43,9 @@ export const PIEZAS = {
     varas: VARAS_CRUZ,
     porSeccion: COSTALEROS_POR_SECCION_CRUZ,
     peso: PESO_CRUZ_KG,
-    color: 'bg-sky-600 text-white border-sky-500',
-    chip: 'bg-sky-100 text-sky-800 border border-sky-300',
-    punto: 'bg-sky-500',
+    color: 'bg-plata-600 text-white border-plata-500',
+    chip: 'bg-plata-100 text-plata-800 border border-plata-300',
+    punto: 'bg-plata-500',
   },
 }
 
@@ -160,6 +160,7 @@ export const PRESETS_PROCESION = {
 export const CONFLICTOS = {
   DUPLICADO: {
     id: 'DUPLICADO',
+    icono: 'tabler:alert-triangle',
     nombre: 'Duplicado o hombro equivocado',
     corto: 'Bloqueante',
     descripcion:
@@ -174,6 +175,7 @@ export const CONFLICTOS = {
   },
   TRAMOS_CONSECUTIVOS: {
     id: 'TRAMOS_CONSECUTIVOS',
+    icono: 'tabler:player-track-next',
     nombre: 'Tramos consecutivos',
     corto: 'Seguidos',
     descripcion: 'Carga en dos tramos seguidos sin descanso. Entre la ida y el regreso no cuenta, porque hay parada.',
@@ -186,6 +188,7 @@ export const CONFLICTOS = {
   },
   REPITE_TRONO: {
     id: 'REPITE_TRONO',
+    icono: 'tabler:repeat',
     nombre: 'Repite en el trono',
     corto: 'Repite trono',
     descripcion: 'Está asignado a más de un turno del trono.',
@@ -198,6 +201,7 @@ export const CONFLICTOS = {
   },
   REPITE_CRUZ: {
     id: 'REPITE_CRUZ',
+    icono: 'tabler:cross',
     nombre: 'Repite en la cruz',
     corto: 'Repite cruz',
     descripcion: 'Está asignado a más de un turno de la cruz guía.',
@@ -210,6 +214,7 @@ export const CONFLICTOS = {
   },
   TRONO_Y_CRUZ: {
     id: 'TRONO_Y_CRUZ',
+    icono: 'tabler:copy',
     nombre: 'Trono y cruz',
     corto: 'Trono + cruz',
     descripcion: 'Carga tanto en el trono como en la cruz guía, en tramos distintos.',
@@ -242,6 +247,18 @@ export const ESTADOS_PROCESION = {
     nombre: 'Publicada',
     chip: 'bg-emerald-100 text-emerald-700 border border-emerald-300',
   },
+}
+
+// Estado que se enseña en TODAS las pantallas (Inicio, Procesiones,
+// detalle y Web costaleros), con las mismas palabras y colores.
+// Manda "publicado", que es lo que de verdad lee la web publica.
+// masculino: para los ensayos ("Publicado").
+export function estadoPublicacion(item, masculino = false) {
+  if (item?.publicado) {
+    const e = ESTADOS_PROCESION.publicada
+    return masculino ? { ...e, nombre: 'Publicado' } : e
+  }
+  return ESTADOS_PROCESION.borrador
 }
 
 // =============================================================

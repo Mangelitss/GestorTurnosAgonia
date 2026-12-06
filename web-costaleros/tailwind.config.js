@@ -1,9 +1,11 @@
 /** @type {import('tailwindcss').Config} */
+import comun from '../gestor-cofrade/tailwind.preset.js'
 
 // Movimiento solemne: lento, sin rebotes, como el paso de un trono.
 const SOLEMNE = 'cubic-bezier(0.22, 0.61, 0.36, 1)'
 
 export default {
+  presets: [comun],
   // Ojo: el nucleo compartido tambien lleva clases (PIEZAS, CONFLICTOS...),
   // por eso entra en el rastreo. Si se quita, los chips salen sin estilo.
   content: [
@@ -14,22 +16,7 @@ export default {
   ],
   theme: {
     extend: {
-      colors: {
-        morado: {
-          DEFAULT: '#4F1243',
-          light: '#7a1b67',
-          dark: '#2a0a23',
-          deep: '#1a0514',
-          black: '#0c0209',
-        },
-        oro: {
-          DEFAULT: '#D1B514',
-          light: '#e8d08c',
-          dark: '#97820B',
-          pale: '#f0d878',
-        },
-        crema: '#f4ead8',
-      },
+      // Colores: ../gestor-cofrade/tailwind.preset.js (comunes con el panel)
       fontFamily: {
         titulo: ['Cinzel', 'Georgia', 'serif'],
         texto: ['EB Garamond', 'Georgia', 'serif'],

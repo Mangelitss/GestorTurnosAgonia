@@ -146,7 +146,7 @@ export default function Layout({ children }) {
                 <br />
                 TURNOS
               </h1>
-              <p className="text-oro-light/50 text-[11px] mt-1.5 leading-snug">
+              <p className="text-oro-apagado text-xs mt-1.5 leading-snug">
                 Cristo de la Agonía y María Magdalena
               </p>
             </div>
@@ -159,7 +159,7 @@ export default function Layout({ children }) {
             aria-expanded={!plegado}
             title={plegado ? 'Desplegar el menú' : 'Plegar el menú'}
             className="hidden md:flex w-9 h-9 shrink-0 items-center justify-center rounded-lg text-xl
-                       text-oro-light/70 ring-1 ring-oro/25 hover:text-morado-dark hover:bg-oro hover:ring-oro
+                       text-oro-suave ring-1 ring-oro/25 hover:text-morado-dark hover:bg-oro hover:ring-oro
                        transition-colors duration-300"
           >
             <Icono i={plegado ? 'tabler:layout-sidebar-left-expand' : 'tabler:layout-sidebar-left-collapse'} />
@@ -221,7 +221,7 @@ export default function Layout({ children }) {
                 <p className="text-white text-xs font-semibold truncate">
                   {nombreConComa(perfil) || 'Cuadrillero'}
                 </p>
-                <p className="text-oro-light/60 text-[10px] truncate">
+                <p className="text-oro-apagado text-xs truncate">
                   {infoRol.nombre}
                 </p>
               </div>

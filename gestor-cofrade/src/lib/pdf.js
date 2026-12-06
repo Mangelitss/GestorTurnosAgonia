@@ -10,6 +10,7 @@ import { fechaBonita, MESES, rejillaMes, agruparPorFecha, DIAS_SEMANA } from './
 import { mediaAltura } from './cuadrante'
 import { tramosOrdenados } from './conflictos'
 import iconos from './iconos.json'
+import { cuenta } from './plural'
 
 // Iconos de Tabler (Iconify) como SVG en linea: los PDF son HTML
 // suelto, sin React, asi que no pueden usar el componente Icono.
@@ -517,7 +518,7 @@ export function pdfCalendarioListado(eventos, titulo = 'Listado de convocatorias
 
   const cuerpo = `
     <h2 class="titulo">${escapar(titulo)}</h2>
-    <p class="subtitulo">${eventos.length} convocatoria(s)</p>
+    <p class="subtitulo">${cuenta(eventos.length, 'convocatoria', 'convocatorias')}</p>
     <table class="lista">
       <thead>
         <tr><th>Día</th><th>Hora</th><th>Motivo</th><th>Lugar</th><th>Indicaciones</th></tr>

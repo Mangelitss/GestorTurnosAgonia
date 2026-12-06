@@ -17,6 +17,7 @@ import { P } from '../lib/roles'
 import { useAuth } from '../context/AuthContext'
 import { Page, PageHeader, Cargando, Vacio, Modal, Alerta, Toast, Segmentado } from '../components/ui'
 import Icono from '../components/Icono'
+import { cuenta } from '../lib/plural'
 
 export default function Censo() {
   const { puede } = useAuth()
@@ -134,7 +135,7 @@ export default function Censo() {
   const borrarSeleccionados = async () => {
     const ids = [...seleccionados]
     if (!ids.length) return
-    if (!confirm(`¿Seguro que quieres borrar ${ids.length} costalero(s) del censo?\n\nEsta acción no se puede deshacer.`)) return
+    if (!confirm(`¿Seguro que quieres borrar ${cuenta(ids.length, 'costalero', 'costaleros')} del censo?\n\nEsta acción no se puede deshacer.`)) return
     try {
       await borrarEnLote(ids)
       avisar(`${ids.length} costaleros eliminados.`)
@@ -218,7 +219,7 @@ export default function Censo() {
       <div className="card p-4 mb-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[240px] relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"><Icono i="tabler:search" /></span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm"><Icono i="tabler:search" /></span>
             <input
               className="input pl-9"
               placeholder="Buscar por nombre o altura…"
@@ -248,7 +249,7 @@ export default function Censo() {
         {seleccionados.size > 0 && puedeEditar && (
           <div className="mt-3 pt-3 border-t border-slate-200 flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-morado mr-1">
-              {seleccionados.size} seleccionado(s):
+              {cuenta(seleccionados.size, 'seleccionado', 'seleccionados')}:
             </span>
             <button onClick={() => accionLote('miercoles_santo', true)} className="btn-ghost text-xs">
               + Miércoles
@@ -307,7 +308,59 @@ export default function Censo() {
         ) : visibles.length === 0 ? (
           <Vacio icono="tabler:search" titulo="Sin resultados" texto="Prueba a cambiar la búsqueda o los filtros." />
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* ---- Movil: una ficha por costalero, sin scroll lateral ---- */}
+          <div className="sm:hidden">
+            <label className="flex min-h-[44px] items-center gap-3 border-b border-slate-200 bg-slate-50 px-4 text-xs
+                              font-semibold uppercase tracking-wide text-slate-600">
+              <input
+                type="checkbox"
+                checked={todosVisiblesSeleccionados}
+                onChange={alternarTodos}
+                className="w-4 h-4 accent-morado cursor-pointer"
+              />
+              Seleccionar todos
+            </label>
+            <ul className="filas-entrada divide-y divide-slate-100">
+              {visibles.map((c) => {
+                const datos = [
+                  c.altura && `${c.altura} cm`,
+                  c.pref_hombro && `Hombro ${c.pref_hombro}`,
+                  c.telefono,
+                ].filter(Boolean)
+                return (
+                  <li key={c.id} className={`flex items-start gap-3 px-4 py-3 ${seleccionados.has(c.id) ? 'bg-oro/10' : ''}`}>
+                    <input
+                      type="checkbox"
+                      checked={seleccionados.has(c.id)}
+                      onChange={() => alternarSeleccion(c.id)}
+                      aria-label={`Seleccionar a ${c.nombre}`}
+                      className="mt-1 w-4 h-4 shrink-0 accent-morado cursor-pointer"
+                    />
+                    <button
+                      onClick={() => setEditando({ ...c })}
+                      className="min-w-0 flex-1 text-left"
+                    >
+                      <span className="block font-semibold text-slate-800">{c.nombre}</span>
+                      {datos.length > 0 && (
+                        <span className="mt-0.5 block text-xs tabular-nums text-slate-600">{datos.join(' · ')}</span>
+                      )}
+                      <span className="mt-1.5 flex flex-wrap gap-1.5">
+                        {c.miercoles_santo && <span className="chip bg-oro/15 text-oro-texto">Miércoles</span>}
+                        {c.viernes_santo && <span className="chip bg-morado/10 text-morado">Viernes</span>}
+                        {c.cruz_miercoles && <span className="chip bg-plata-100 text-plata-700"><Icono i="tabler:cross-filled" /> Cruz Mié</span>}
+                        {c.cruz_viernes && <span className="chip bg-plata-100 text-plata-700"><Icono i="tabler:cross-filled" /> Cruz Vie</span>}
+                        {c.puede_repetir === false && <span className="chip bg-slate-100 text-slate-600">No repite</span>}
+                      </span>
+                    </button>
+                    <Icono i={puedeEditar ? 'tabler:pencil' : 'tabler:eye'} className="mt-1 text-slate-500" />
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
@@ -325,8 +378,8 @@ export default function Censo() {
                   <th className="px-3 py-3 text-left font-bold text-xs uppercase tracking-wide text-slate-600">Teléfono</th>
                   <th className="px-3 py-3 text-center font-bold text-xs uppercase tracking-wide text-slate-600" title="Miércoles Santo">Mié</th>
                   <th className="px-3 py-3 text-center font-bold text-xs uppercase tracking-wide text-slate-600" title="Viernes Santo">Vie</th>
-                  <th className="px-3 py-3 text-center font-bold text-xs uppercase tracking-wide text-sky-700" title="Solo cruz el Miércoles"><Icono i="tabler:cross-filled" /> Mié</th>
-                  <th className="px-3 py-3 text-center font-bold text-xs uppercase tracking-wide text-sky-700" title="Solo cruz el Viernes"><Icono i="tabler:cross-filled" /> Vie</th>
+                  <th className="px-3 py-3 text-center font-bold text-xs uppercase tracking-wide text-plata-700" title="Solo cruz el Miércoles"><Icono i="tabler:cross-filled" /> Mié</th>
+                  <th className="px-3 py-3 text-center font-bold text-xs uppercase tracking-wide text-plata-700" title="Solo cruz el Viernes"><Icono i="tabler:cross-filled" /> Vie</th>
                   <th className="px-3 py-3 text-center font-bold text-xs uppercase tracking-wide text-slate-600">Repite</th>
                   {camposExtra.map((c) => (
                     <th key={c.clave} className="px-3 py-3 text-center font-bold text-xs uppercase tracking-wide text-slate-600">
@@ -352,25 +405,25 @@ export default function Censo() {
                     </td>
                     <td className="px-3 py-2.5 font-semibold text-slate-800">{c.nombre}</td>
                     <td className="px-3 py-2.5 text-center tabular-nums">
-                      {c.altura ? `${c.altura} cm` : <span className="text-slate-300">—</span>}
+                      {c.altura ? `${c.altura} cm` : <span className="text-slate-500">—</span>}
                     </td>
                     <td className="px-3 py-2.5 text-center text-slate-600">
-                      {c.pref_hombro || <span className="text-slate-300">—</span>}
+                      {c.pref_hombro || <span className="text-slate-500">—</span>}
                     </td>
                     <td className="px-3 py-2.5 text-slate-600 tabular-nums">
-                      {c.telefono || <span className="text-slate-300">—</span>}
+                      {c.telefono || <span className="text-slate-500">—</span>}
                     </td>
                     <td className="px-3 py-2.5 text-center">{c.miercoles_santo ? <Icono i="tabler:circle-check" className="text-emerald-600 text-lg" /> : '—'}</td>
                     <td className="px-3 py-2.5 text-center">{c.viernes_santo ? <Icono i="tabler:circle-check" className="text-emerald-600 text-lg" /> : '—'}</td>
                     <td className="px-3 py-2.5 text-center">
                       {c.cruz_miercoles
-                        ? <span className="text-sky-600 font-bold"><Icono i="tabler:cross-filled" /></span>
-                        : <span className="text-slate-300">—</span>}
+                        ? <span className="text-plata-600 font-bold"><Icono i="tabler:cross-filled" /></span>
+                        : <span className="text-slate-500">—</span>}
                     </td>
                     <td className="px-3 py-2.5 text-center">
                       {c.cruz_viernes
-                        ? <span className="text-sky-600 font-bold"><Icono i="tabler:cross-filled" /></span>
-                        : <span className="text-slate-300">—</span>}
+                        ? <span className="text-plata-600 font-bold"><Icono i="tabler:cross-filled" /></span>
+                        : <span className="text-slate-500">—</span>}
                     </td>
                     <td className="px-3 py-2.5 text-center">
                       {c.puede_repetir === false
@@ -385,7 +438,7 @@ export default function Censo() {
                     <td className="px-3 py-2.5 text-right">
                       <button
                         onClick={() => setEditando({ ...c })}
-                        className="text-slate-400 hover:text-morado px-1.5 py-1 rounded hover:bg-slate-100 transition"
+                        className="text-slate-500 hover:text-morado px-1.5 py-1 rounded hover:bg-slate-100 transition"
                         title={puedeEditar ? 'Editar' : 'Ver ficha'}
                       >
                         <Icono i={puedeEditar ? 'tabler:pencil' : 'tabler:eye'} />
@@ -396,6 +449,7 @@ export default function Censo() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
@@ -448,13 +502,13 @@ function Th({ col, orden, onClick, children, centro }) {
                   cursor-pointer hover:text-morado select-none ${centro ? 'text-center' : 'text-left'}`}
     >
       {children}
-      <span className="ml-1 text-[10px]"><Icono i={activo ? (orden.desc ? 'tabler:chevron-down' : 'tabler:chevron-up') : 'tabler:arrows-sort'} /></span>
+      <span className="ml-1 text-xs"><Icono i={activo ? (orden.desc ? 'tabler:chevron-down' : 'tabler:chevron-up') : 'tabler:arrows-sort'} /></span>
     </th>
   )
 }
 
 function formatearExtra(valor, tipo) {
-  if (valor === undefined || valor === null || valor === '') return <span className="text-slate-300">—</span>
+  if (valor === undefined || valor === null || valor === '') return <span className="text-slate-500">—</span>
   if (tipo === 'si_no') return valor ? <Icono i="tabler:circle-check" className="text-emerald-600 text-lg" /> : '—'
   return String(valor)
 }
@@ -556,9 +610,9 @@ function FichaCostalero({ costalero, camposExtra, soloLectura, puedeBorrar, onCe
           />
         </div>
 
-        <div className="bg-sky-50 border border-sky-200 rounded-lg p-4 space-y-3">
-          <p className="label mb-1 text-sky-800"><Icono i="tabler:cross-filled" /> Cruz Guía</p>
-          <p className="text-xs text-sky-700/80 mb-2 leading-relaxed">
+        <div className="bg-plata-50 border border-plata-200 rounded-lg p-4 space-y-3">
+          <p className="label mb-1 text-plata-800"><Icono i="tabler:cross-filled" /> Cruz Guía</p>
+          <p className="text-xs text-plata-700 mb-2 leading-relaxed">
             Quien va en la cruz de un día <b>no sale en el trono</b> de ese día.
             Al marcar aquí se desmarca sola la casilla del día de arriba, y al revés.
           </p>
@@ -642,7 +696,7 @@ function Check({ label, checked, onChange, ayuda }) {
       />
       <span className="min-w-0">
         <span className="text-sm text-slate-700 group-hover:text-morado transition">{label}</span>
-        {ayuda && <span className="block text-xs text-slate-400 mt-0.5">{ayuda}</span>}
+        {ayuda && <span className="block text-xs text-slate-500 mt-0.5">{ayuda}</span>}
       </span>
     </label>
   )
@@ -698,7 +752,7 @@ function GestorCampos({ abierto, campos, onCerrar, onCambio, avisar }) {
       {error && <div className="mb-4"><Alerta tipo="error">{error}</Alerta></div>}
 
       {campos.length === 0 ? (
-        <p className="text-sm text-slate-400 text-center py-6">
+        <p className="text-sm text-slate-500 text-center py-6">
           Todavía no hay campos personalizados.
         </p>
       ) : (
@@ -710,7 +764,7 @@ function GestorCampos({ abierto, campos, onCerrar, onCambio, avisar }) {
             >
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-sm text-slate-800">{c.etiqueta}</p>
-                <p className="text-xs text-slate-400 font-mono">{c.clave}</p>
+                <p className="text-xs text-slate-500 font-mono">{c.clave}</p>
               </div>
               <span className="chip bg-slate-100 text-slate-600">
                 {c.tipo === 'si_no' ? 'Sí/No' : c.tipo}
@@ -810,7 +864,7 @@ function ImportarCenso({ abierto, onCerrar, onImportado, avisar, hayDatos }) {
               </tbody>
             </table>
             {previsualizacion.lista.length > 20 && (
-              <p className="text-xs text-slate-400 text-center py-2 border-t border-slate-100">
+              <p className="text-xs text-slate-500 text-center py-2 border-t border-slate-100">
                 … y {previsualizacion.lista.length - 20} más
               </p>
             )}

@@ -57,14 +57,29 @@ export function configDePieza(pieza) {
   return pieza === 'cruz' ? configCruz() : configPorDefecto()
 }
 
-// Nombres de las varas de una config (respetando su orden)
-export function varasDe(config) {
-  return Object.keys(config || configPorDefecto())
+// Orden fisico de las varas: Izquierda, Centro, Derecha.
+// Firestore no conserva el orden de las claves de un mapa (las
+// devuelve por orden alfabetico), asi que nunca nos fiamos de
+// Object.keys: se ordenan siempre segun VARAS / VARAS_CRUZ.
+// Una vara con un nombre desconocido va al final, sin perderse.
+const ORDEN_VARAS = [...new Set([...VARAS, ...VARAS_CRUZ])]
+
+function ordenarVaras(nombres) {
+  const rango = (v) => {
+    const i = ORDEN_VARAS.indexOf(v)
+    return i === -1 ? ORDEN_VARAS.length : i
+  }
+  return [...nombres].sort((a, b) => rango(a) - rango(b))
 }
 
-// Nombres de las varas de un turno ya construido
+// Nombres de las varas de una config, en su orden fisico
+export function varasDe(config) {
+  return ordenarVaras(Object.keys(config || configPorDefecto()))
+}
+
+// Nombres de las varas de un turno ya construido, en su orden fisico
 export function varasDeTurno(turno) {
-  return Object.keys(turno?.varas || {})
+  return ordenarVaras(Object.keys(turno?.varas || {}))
 }
 
 // Cuantos costaleros caben con una configuracion dada

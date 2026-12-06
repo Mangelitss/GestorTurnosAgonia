@@ -73,7 +73,7 @@ export default function PantallaCodigo({ onEntrar }) {
       <div className="mx-auto max-w-sm space-y-5 py-5 text-center">
         <div>
           <h2 className="titulo text-[17px]">Acceso del tercio</h2>
-          <p className="prosa mt-2 text-oro-light/75">
+          <p className="prosa mt-2 text-oro-suave">
             Escribe el código que te ha dado el cuadrillero.
           </p>
         </div>
@@ -93,8 +93,8 @@ export default function PantallaCodigo({ onEntrar }) {
           <button
             type="button"
             onClick={() => setVer(!ver)}
-            className="absolute right-1 top-1/2 -translate-y-1/2 px-3 py-2.5 font-titulo text-[10.5px]
-                       font-semibold uppercase tracking-[0.08em] text-oro-light/60"
+            className="absolute right-1 top-1/2 -translate-y-1/2 px-3 py-2.5 font-sans text-xs
+                       font-semibold uppercase tracking-[0.08em] text-oro-apagado"
           >
             {ver ? 'Ocultar' : 'Ver'}
           </button>
@@ -114,7 +114,7 @@ export default function PantallaCodigo({ onEntrar }) {
               : 'Entrar'}
         </button>
 
-        <p className="font-texto text-[15px] italic text-oro-light/50">
+        <p className="font-texto text-[15px] italic text-oro-apagado">
           Da igual mayúsculas, tildes o espacios.
         </p>
       </div>

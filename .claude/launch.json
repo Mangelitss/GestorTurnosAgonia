@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "panel-cuadrillero",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "gestor-cofrade", "run", "dev", "--", "--open", "false"],
+      "port": 5173
+    },
+    {
+      "name": "portal-costalero",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "web-costaleros", "run", "dev", "--", "--open", "false"],
+      "port": 5174
+    }
+  ]
+}

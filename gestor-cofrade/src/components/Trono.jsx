@@ -21,10 +21,13 @@ import { claveRef, mediaAltura, turnoBloqueado, varasDeTurno } from '../lib/cuad
 import { preferencia, siglaHombro } from '../lib/hombros'
 import { estadisticasTurno, pesoDe, colorPeso } from '../lib/estadisticas'
 import EstadisticasTurno, { ResumenVara } from './EstadisticasTurno'
+import { Segmentado } from './ui'
 import { TIPO_ARRASTRE } from './PanelCostaleros'
 import Icono from './Icono'
 
-const COLS = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' }
+// En el movil (por debajo de sm) se ve una sola vara cada vez, a todo
+// el ancho, para que quepan los nombres. Desde sm, todas a la vez.
+const COLS = { 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3', 4: 'sm:grid-cols-4' }
 
 // Vistas previas: quien entra, quien cambia de sitio y quien falta
 const RESALTE = {
@@ -63,6 +66,8 @@ export default function Trono({
 }) {
   const [arrastrando, setArrastrando] = useState(null)
   const [encima, setEncima] = useState(null)
+  // Vara que se ve en el movil, por turno (id de turno -> vara)
+  const [varaMovil, setVaraMovil] = useState({})
 
   const info = PIEZAS[pieza] || PIEZAS.trono
   const tituloBarra = pieza === 'cruz' ? 'C R U Z' : 'T R O N O'
@@ -118,7 +123,12 @@ export default function Trono({
     <div>
       {cuadrante.map((turno, t) => {
         const varas = varasDeTurno(turno)
-        const cols = COLS[varas.length] || 'grid-cols-3'
+        const cols = `grid-cols-1 ${COLS[varas.length] || 'sm:grid-cols-3'}`
+        const varaVisible = varas.includes(varaMovil[turno.id])
+          ? varaMovil[turno.id]
+          : (varas.includes('Centro') ? 'Centro' : varas[0])
+        // Las varas que no se estan viendo se ocultan solo en el movil
+        const enMovil = (vara) => (vara === varaVisible ? '' : 'max-sm:hidden')
         const extra = etiquetaTurno?.(turno, t)
         const stats = estadisticasTurno(turno, pieza)
         const color = COLORES_TURNO[t % COLORES_TURNO.length]
@@ -138,7 +148,7 @@ export default function Trono({
               <div
                 className={`px-5 py-3 flex items-center justify-between gap-3 flex-wrap
                             sticky top-0 z-20 shadow-md
-                            ${pieza === 'cruz' ? 'bg-sky-800' : 'bg-morado'}`}
+                            ${pieza === 'cruz' ? 'bg-plata-800' : 'bg-morado'}`}
               >
                 <div className="flex items-center gap-3 flex-wrap">
                   <span
@@ -185,18 +195,30 @@ export default function Trono({
 
             <div className="p-5 bg-gradient-to-b from-slate-50 to-white">
 
+              {/* ---- Selector de vara (solo en el movil) ---- */}
+              {varas.length > 1 && (
+                <div className="sm:hidden mb-4">
+                  <Segmentado
+                    className="segmentado-ancho"
+                    opciones={varas.map((v) => ({ id: v, label: v }))}
+                    valor={varaVisible}
+                    onCambiar={(v) => setVaraMovil((m) => ({ ...m, [turno.id]: v }))}
+                  />
+                </div>
+              )}
+
               {/* ---- Etiqueta DELANTE ---- */}
               <Etiqueta texto="D E L A N T E" />
 
               {/* ---- Nombres de las varas y su hombro ---- */}
               <div className={`grid ${cols} gap-3 mb-2`}>
                 {varas.map((vara) => (
-                  <div key={vara} className="text-center">
-                    <p className="text-[10px] font-bold text-morado/60 uppercase tracking-widest">
+                  <div key={vara} className={`text-center ${enMovil(vara)}`}>
+                    <p className="text-xs font-bold text-morado-light uppercase tracking-widest">
                       {vara}
                     </p>
                     {hombros?.[t]?.[vara]?.Delante && (
-                      <p className="text-[9px] text-slate-400 mt-0.5">
+                      <p className="text-xs text-slate-500 mt-0.5">
                         hombro {siglaHombro(hombros[t][vara].Delante)}
                       </p>
                     )}
@@ -209,7 +231,7 @@ export default function Trono({
                 {varas.map((vara) => {
                   const lista = turno.varas[vara]?.Delante || []
                   return (
-                    <div key={vara} className="space-y-1">
+                    <div key={vara} className={`space-y-1 ${enMovil(vara)}`}>
                       {lista.map((persona, i) => (
                         <Posicion
                           key={`${vara}-D-${i}`}
@@ -237,7 +259,7 @@ export default function Trono({
                 {varas.map((vara) => {
                   const lista = turno.varas[vara]?.Detras || []
                   return (
-                    <div key={vara} className="space-y-1">
+                    <div key={vara} className={`space-y-1 ${enMovil(vara)}`}>
                       {lista.map((persona, i) => (
                         <Posicion
                           key={`${vara}-T-${i}`}
@@ -260,7 +282,7 @@ export default function Trono({
               {/* ---- Hombro de la mitad trasera ---- */}
               <div className={`grid ${cols} gap-3 mt-1.5`}>
                 {varas.map((vara) => (
-                  <p key={vara} className="text-[9px] text-slate-400 text-center">
+                  <p key={vara} className={`text-xs text-slate-500 text-center ${enMovil(vara)}`}>
                     {hombros?.[t]?.[vara]?.Detras
                       ? `hombro ${siglaHombro(hombros[t][vara].Detras)}`
                       : ''}
@@ -273,7 +295,7 @@ export default function Trono({
                 {varas.map((vara) => {
                   const v = stats.porVara[vara]
                   return (
-                    <p key={vara} className="text-[10px] text-morado/70 text-center font-semibold">
+                    <p key={vara} className={`text-xs text-morado-light text-center font-semibold ${enMovil(vara)}`}>
                       Total: {v.media > 0 ? `${v.media.toFixed(0)} cm` : '—'}
                     </p>
                   )
@@ -313,7 +335,7 @@ function Etiqueta({ texto, abajo = false }) {
   return (
     <div className={`flex items-center gap-3 ${abajo ? 'mt-4' : 'mb-3'}`}>
       <div className="flex-1 h-px bg-gradient-to-r from-transparent to-oro/40" />
-      <span className="text-[11px] font-bold text-oro-dark tracking-[0.25em] uppercase">
+      <span className="text-xs font-bold text-oro-texto tracking-[0.25em] uppercase">
         {texto}
       </span>
       <div className="flex-1 h-px bg-gradient-to-l from-transparent to-oro/40" />
@@ -323,7 +345,7 @@ function Etiqueta({ texto, abajo = false }) {
 
 function BarraTrono({ texto = 'T R O N O', pieza = 'trono' }) {
   const fondo = pieza === 'cruz'
-    ? 'from-sky-900 via-sky-800 to-sky-900'
+    ? 'from-plata-900 via-plata-800 to-plata-900'
     : 'from-morado-deep via-morado to-morado-deep'
   return (
     <div className="my-4 relative">
@@ -347,16 +369,16 @@ function BotonesHueco({ onAnadir, onQuitar }) {
     <div className="flex gap-1 pt-0.5">
       <button
         onClick={onAnadir}
-        className="flex-1 text-[10px] py-1 rounded border border-dashed border-slate-300
-                   text-slate-400 hover:border-oro hover:text-oro-dark transition"
+        className="flex-1 text-xs py-1 rounded border border-dashed border-slate-300
+                   text-slate-500 hover:border-oro hover:text-oro-texto transition"
         title="Añadir una posición más"
       >
         + posición
       </button>
       <button
         onClick={onQuitar}
-        className="px-2 text-[10px] py-1 rounded border border-dashed border-slate-300
-                   text-slate-400 hover:border-red-400 hover:text-red-500 transition"
+        className="px-2 text-xs py-1 rounded border border-dashed border-slate-300
+                   text-slate-500 hover:border-red-400 hover:text-red-500 transition"
         title="Quitar la última posición (debe estar vacía)"
       >
         −
@@ -386,8 +408,8 @@ function Posicion({
                     ${esDestino ? 'border-oro bg-oro/10 scale-[1.03]' : 'border-slate-200 bg-white/50'}
                     ${soloLectura ? '' : 'cursor-pointer hover:border-oro hover:bg-oro/5'}`}
       >
-        <span className="text-[10px] text-slate-300 w-4 shrink-0">{numero}</span>
-        <span className="text-slate-300 italic truncate">
+        <span className="text-xs text-slate-500 w-4 shrink-0">{numero}</span>
+        <span className="text-slate-500 italic truncate">
           {soloLectura ? 'Libre' : '+ Añadir'}
         </span>
       </div>
@@ -439,18 +461,21 @@ function Posicion({
         : persona.nombre
       }
     >
-      <span className={`text-[10px] w-4 shrink-0 ${fondoOscuro ? 'text-white/50' : 'text-slate-300'}`}>
+      <span className={`text-xs w-4 shrink-0 ${fondoOscuro ? 'text-white/50' : 'text-slate-500'}`}>
         {numero}
       </span>
 
       <span className="flex-1 min-w-0 truncate font-medium">
         {persona.bloqueado && <><Icono i="tabler:lock" /> </>}
+        {conflicto && !mapaCalor && CONFLICTOS[conflicto]?.icono && (
+          <><Icono i={CONFLICTOS[conflicto].icono} /> </>
+        )}
         {persona.nombre}
         {persona.repetidor && <span className="opacity-60"> (R)</span>}
         {pref && (
           <span
-            className={`ml-1 text-[9px] font-bold ${
-              fondoOscuro ? 'text-white/70' : 'text-sky-600'
+            className={`ml-1 text-xs font-bold ${
+              fondoOscuro ? 'text-white/70' : 'text-morado-light'
             }`}
             title={`Prefiere el hombro ${pref.toLowerCase()}`}
           >
@@ -459,7 +484,7 @@ function Posicion({
         )}
       </span>
 
-      <span className={`text-[10px] tabular-nums shrink-0 ${fondoOscuro ? 'text-white/80' : 'text-slate-400'}`}>
+      <span className={`text-xs tabular-nums shrink-0 ${fondoOscuro ? 'text-white/80' : 'text-slate-500'}`}>
         {mapaCalor
           ? (kg > 0 ? `${kg.toFixed(0)}kg` : 'no toca')
           : (persona.altura || '—')}
@@ -474,7 +499,7 @@ function Posicion({
             <BotonIcono
               onClick={onInfo}
               oscuro={fondoOscuro}
-              hover="hover:text-sky-600"
+              hover="hover:text-morado-light"
               title="Ver su orden procesional"
             >
               <Icono i="tabler:info-circle" className="text-base" />
@@ -522,7 +547,7 @@ function BotonIcono({ onClick, oscuro, hover, activo, title, children }) {
       className={`grid place-items-center w-6 h-6 shrink-0 rounded transition-colors
                   hover:bg-black/10
                   ${oscuro ? 'text-white/85 hover:text-white'
-                    : activo ? 'text-morado' : `text-slate-400 ${hover}`}`}
+                    : activo ? 'text-morado' : `text-slate-500 ${hover}`}`}
     >
       {children}
     </button>
@@ -554,8 +579,8 @@ function ResumenTurno({ turno }) {
 
   return (
     <div className="flex items-center gap-3 text-xs">
-      <span className="text-oro-light/80">{ocupadas}/{total} plazas</span>
-      {media > 0 && <span className="text-oro-light/60">media {media.toFixed(0)} cm</span>}
+      <span className="text-oro-suave">{ocupadas}/{total} plazas</span>
+      {media > 0 && <span className="text-oro-apagado">media {media.toFixed(0)} cm</span>}
       {total - ocupadas > 0 && (
         <span className="chip bg-amber-400/20 text-amber-200 border border-amber-400/30">
           {total - ocupadas} libre{total - ocupadas === 1 ? '' : 's'}

@@ -11,6 +11,7 @@ import { normalizar } from '../lib/censo'
 import { preferencia, siglaHombro } from '../lib/hombros'
 import { Alerta, Modal } from './ui'
 import Icono from './Icono'
+import { plural } from '../lib/plural'
 
 // El Trono lee este tipo al soltar para saber que viene de la lista
 export const TIPO_ARRASTRE = 'text/costalero-id'
@@ -130,7 +131,7 @@ export default function PanelCostaleros({
 
           <ul className="flex-1 min-h-0 overflow-y-auto p-2 space-y-1">
             {lista.length === 0 ? (
-              <li className="text-sm text-slate-400 text-center py-8">Nadie con este filtro.</li>
+              <li className="text-sm text-slate-500 text-center py-8">Nadie con este filtro.</li>
             ) : lista.map((c) => (
               <Fila
                 key={c.id}
@@ -188,14 +189,14 @@ function Fila({ costalero: c, asignado, censoPorId, arrastrable }) {
           {c.nombre}
         </span>
         {sigla && (
-          <span className="text-[9px] font-bold text-sky-600" title="Hombro preferido">({sigla})</span>
+          <span className="text-xs font-bold text-morado-light" title="Hombro preferido">({sigla})</span>
         )}
         {c.puede_repetir === true && (
-          <span className="text-[9px] font-bold text-amber-700" title="Puede repetir turno">R</span>
+          <span className="text-xs font-bold text-amber-700" title="Puede repetir turno">R</span>
         )}
-        <span className="text-[11px] text-slate-500 tabular-nums shrink-0">{c.altura} cm</span>
+        <span className="text-xs text-slate-500 tabular-nums shrink-0">{c.altura} cm</span>
       </div>
-      <p className={`text-[11px] truncate ${asignado.length ? 'text-slate-500' : 'text-amber-700 font-semibold'}`}>
+      <p className={`text-xs truncate ${asignado.length ? 'text-slate-500' : 'text-amber-700 font-semibold'}`}>
         {asignado.length
           ? asignado.map((a) => `${a.pieza === 'cruz' ? 'Cruz' : 'Trono'} ${a.turno}`).join(' · ')
           : 'Sin asignar'}
@@ -230,8 +231,8 @@ export function ModalCompletar({ resultado, cuadrante, nombrePieza, extra = null
         ) : (
           <>
             <p className="text-sm text-slate-600">
-              Entrarían <b>{colocados.length}</b> costalero(s).
-              {resultado?.movidos > 0 && <> Para mantener el orden de alturas se correrán <b>{resultado.movidos}</b> puesto(s).</>}
+              {plural(colocados.length, 'Entraría', 'Entrarían')} <b>{colocados.length}</b> {plural(colocados.length, 'costalero', 'costaleros')}.
+              {resultado?.movidos > 0 && <> Para mantener el orden de alturas se {plural(resultado.movidos, 'correrá', 'correrán')} <b>{resultado.movidos}</b> {plural(resultado.movidos, 'puesto', 'puestos')}.</>}
             </p>
             <ul className="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
               {colocados.map(({ persona, ref, repetidor }) => (
@@ -240,7 +241,7 @@ export function ModalCompletar({ resultado, cuadrante, nombrePieza, extra = null
                     {persona.nombre}
                     {repetidor && <span className="text-amber-700"> (R)</span>}
                   </span>
-                  <span className="text-xs text-slate-400 tabular-nums shrink-0">{persona.altura} cm</span>
+                  <span className="text-xs text-slate-500 tabular-nums shrink-0">{persona.altura} cm</span>
                   <span className="text-xs text-slate-600 shrink-0">{puesto(ref)}</span>
                 </li>
               ))}

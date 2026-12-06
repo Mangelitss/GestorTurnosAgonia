@@ -25,13 +25,14 @@ import {
 import { leerProcesiones, indexarCenso, tramosSinTurno, esArchivada } from '../lib/procesiones'
 import { leerCenso } from '../lib/censo'
 import { detectarConflictos } from '../lib/conflictos'
-import { TIPOS_PROCESION } from '../lib/constantes'
+import { TIPOS_PROCESION, estadoPublicacion } from '../lib/constantes'
 import { fechaBonitaConAnio } from '../lib/calendario'
 import { COL } from '../lib/firebase'
 import { P } from '../lib/roles'
 import { useAuth, nombreConComa } from '../context/AuthContext'
 import { Page, PageHeader, Cargando, Modal, Alerta, Toast } from '../components/ui'
 import Icono from '../components/Icono'
+import { cuenta } from '../lib/plural'
 
 export default function Publicacion() {
   const { puede, perfil } = useAuth()
@@ -95,7 +96,7 @@ export default function Publicacion() {
     else if (tramosSinTurno(p.tramos, p.cuadrante_trono?.length || 0).length) {
       problemas.push('Hay tramos sin turno de trono')
     }
-    if (!conf.puedePublicar) problemas.push(`${conf.bloqueantes} conflicto(s) rojo(s)`)
+    if (!conf.puedePublicar) problemas.push(cuenta(conf.bloqueantes, 'conflicto rojo', 'conflictos rojos'))
     return { item: p, problemas, pendiente: tieneCambiosSinSubir(p, cfg?.generado_en) }
   }), [procesiones, censoPorId, cfg])
 
@@ -157,7 +158,7 @@ export default function Publicacion() {
         ayuda="Solo puede haber publicada una de Miércoles y una de Viernes. Las extraordinarias, las que quieras."
       >
         {procActuales.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm text-slate-400">No hay procesiones este año.</p>
+          <p className="px-5 py-8 text-center text-sm text-slate-500">No hay procesiones este año.</p>
         ) : procActuales.map((f) => (
           <FilaPublicable
             key={f.item.id}
@@ -261,11 +262,11 @@ function TarjetaEstado({ cfg, publicadas, hayPendientes, puedePublicar, ocupado,
           </p>
           <p className="text-sm text-slate-500 mt-1">
             {visible
-              ? `${publicadas} publicación(es) a la vista con el código.`
+              ? `${cuenta(publicadas, 'publicación', 'publicaciones')} a la vista con el código.`
               : 'Nadie puede ver nada, aunque tenga el código.'}
           </p>
           {visible && generado && (
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-slate-500 mt-1">
               Última actualización: {generado.toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' })}
               {cfg.actualizado_por && ` · ${cfg.actualizado_por}`}
             </p>
@@ -442,6 +443,7 @@ function FilaPublicable({
 }) {
   const { item, problemas, pendiente } = fila
   const publicada = !!item.publicado
+  const esEnsayo = enlace.startsWith('/ensayos/')
   const bloqueada = !publicada && problemas.length > 0
 
   const publicar = () => {
@@ -456,11 +458,9 @@ function FilaPublicable({
           <Link to={enlace} className="font-semibold text-sm text-slate-800 hover:text-morado">
             {titulo}
           </Link>
-          {publicada ? (
-            <span className="chip bg-emerald-100 text-emerald-700 border border-emerald-300">En la web</span>
-          ) : (
-            <span className="chip bg-slate-100 text-slate-500 border border-slate-300">No publicada</span>
-          )}
+          <span className={`chip ${estadoPublicacion(item, esEnsayo).chip}`}>
+            {estadoPublicacion(item, esEnsayo).nombre}
+          </span>
           {pendiente && (
             <span className="chip bg-amber-100 text-amber-800 border border-amber-300">Cambios sin subir</span>
           )}

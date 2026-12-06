@@ -26,7 +26,7 @@ export default function App() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-morado-black gap-4">
         <div className="w-10 h-10 border-[3px] border-morado-light border-t-oro rounded-full animate-spin" />
-        <p className="text-oro-light/60 text-sm">Comprobando sesión…</p>
+        <p className="text-oro-apagado text-sm">Comprobando sesión…</p>
       </div>
     )
   }

@@ -35,7 +35,7 @@ export default function SelectorAlgoritmo({ valor, onCambiar }) {
                 </span>
                 <div className="min-w-0">
                   <p className="font-semibold text-sm text-slate-800">{a.nombre}</p>
-                  <p className="text-[11px] text-slate-500">{a.resumen}</p>
+                  <p className="text-xs text-slate-500">{a.resumen}</p>
                 </div>
               </div>
 
@@ -44,8 +44,8 @@ export default function SelectorAlgoritmo({ valor, onCambiar }) {
               {activo && (
                 <ul className="mt-2.5 space-y-1">
                   {a.detalle.map((d, i) => (
-                    <li key={i} className="text-[11px] text-slate-500 flex gap-1.5">
-                      <span className="text-oro-dark"><Icono i="tabler:chevron-right" /></span>
+                    <li key={i} className="text-xs text-slate-500 flex gap-1.5">
+                      <span className="text-oro-texto"><Icono i="tabler:chevron-right" /></span>
                       <span>{d}</span>
                     </li>
                   ))}
@@ -70,12 +70,12 @@ function EsquemaAlgoritmo({ id }) {
 
   return (
     <div className="mt-3 bg-slate-50 rounded-lg p-3">
-      <p className="text-[10px] text-slate-400 uppercase tracking-wide mb-2 text-center">
+      <p className="text-xs text-slate-500 uppercase tracking-wide mb-2 text-center">
         Mitad delantera · el número es el puesto en el ranking de altura
       </p>
       <div className="grid grid-cols-3 gap-1.5 max-w-[240px] mx-auto">
         {['Izq', 'Centro', 'Der'].map((v) => (
-          <p key={v} className="text-[9px] font-bold text-slate-400 text-center uppercase">
+          <p key={v} className="text-xs font-bold text-slate-500 text-center uppercase">
             {v}
           </p>
         ))}
@@ -83,9 +83,9 @@ function EsquemaAlgoritmo({ id }) {
           fila.map((n, j) => (
             <span
               key={`${i}-${j}`}
-              className={`text-[10px] text-center py-1 rounded tabular-nums ${
+              className={`text-xs text-center py-1 rounded tabular-nums ${
                 j === 1 && id === 'V'
-                  ? 'bg-oro/25 text-oro-dark font-bold'
+                  ? 'bg-oro/25 text-oro-texto font-bold'
                   : 'bg-white text-slate-500 border border-slate-200'
               }`}
             >
@@ -94,7 +94,7 @@ function EsquemaAlgoritmo({ id }) {
           ))
         )}
       </div>
-      <p className="text-[10px] text-slate-400 text-center mt-2">
+      <p className="text-xs text-slate-500 text-center mt-2">
         <Icono i="tabler:arrow-down" /> hacia el trono
       </p>
     </div>

@@ -11,7 +11,7 @@ import {
 } from '../lib/procesiones'
 import { leerCenso } from '../lib/censo'
 import { detectarConflictos } from '../lib/conflictos'
-import { TIPOS_PROCESION, ESTADOS_PROCESION } from '../lib/constantes'
+import { TIPOS_PROCESION, estadoPublicacion } from '../lib/constantes'
 import { COL } from '../lib/firebase'
 import { useEdicionProtegida } from '../lib/useEdicionProtegida'
 import { P } from '../lib/roles'
@@ -23,6 +23,7 @@ import { LeyendaConflictos } from '../components/PanelConflictos'
 import { AvisoBloqueo, EstadoGuardado } from '../components/AvisoBloqueo'
 import { Page, Cargando, Modal, Alerta, Toast, Segmentado } from '../components/ui'
 import Icono from '../components/Icono'
+import { cuenta } from '../lib/plural'
 
 const PESTANAS = [
   { id: 'tramos', label: 'Tramos', icono: 'tabler:map' },
@@ -107,7 +108,7 @@ export default function ProcesionDetalle() {
   if (!procesion) return null
 
   const tipo = TIPOS_PROCESION[procesion.tipo] || TIPOS_PROCESION.extraordinaria
-  const estado = ESTADOS_PROCESION[procesion.estado] || ESTADOS_PROCESION.borrador
+  const estado = estadoPublicacion(procesion)
   const esLetra = tipo.icono.length === 1 && /[A-Z]/.test(tipo.icono)
 
   return (
@@ -129,7 +130,7 @@ export default function ProcesionDetalle() {
               <button
                 onClick={() => setModalDatos(true)}
                 className="inline-flex items-center gap-1.5 rounded-full border border-oro
-                           bg-oro/15 px-3 py-1 text-xs font-semibold text-oro-dark shadow-sm
+                           bg-oro/15 px-3 py-1 text-xs font-semibold text-oro-texto shadow-sm
                            transition hover:bg-oro hover:text-morado-dark"
               >
                 <Icono i="tabler:pencil" /> Editar datos
@@ -155,8 +156,8 @@ export default function ProcesionDetalle() {
               }`}
             >
               {conflictos.puedePublicar
-                ? `${conflictos.total} aviso(s)`
-                : `${conflictos.bloqueantes} conflicto(s)`}
+                ? cuenta(conflictos.total, 'aviso', 'avisos')
+                : cuenta(conflictos.bloqueantes, 'conflicto', 'conflictos')}
             </button>
           )}
         </div>
@@ -317,15 +318,15 @@ function ModalDatos({ abierto, procesion, onCerrar, onGuardar }) {
           </div>
         </div>
 
-        <label className="flex items-start gap-2.5 cursor-pointer bg-sky-50 border border-sky-200 rounded-lg p-3">
+        <label className="flex items-start gap-2.5 cursor-pointer bg-plata-50 border border-plata-200 rounded-lg p-3">
           <input
             type="checkbox" checked={!!f.lleva_cruz}
             onChange={(e) => set('lleva_cruz', e.target.checked)}
             className="w-4 h-4 accent-morado mt-0.5"
           />
-          <span className="text-sm text-sky-900">
+          <span className="text-sm text-plata-900">
             <b>Lleva Cruz Guía</b>
-            <span className="block text-xs text-sky-700/80 mt-0.5">
+            <span className="block text-xs text-plata-700 mt-0.5">
               Si lo desmarcas, desaparecen los turnos de cruz de esta procesión.
             </span>
           </span>

@@ -4,13 +4,25 @@
 //  en modo lectura.
 // =============================================================
 
-import { tramosOrdenados } from '@nucleo/conflictos'
+import { useMemo } from 'react'
+import { tramosOrdenados, ordenProcesional } from '@nucleo/conflictos'
 import { FASES, PIEZAS } from '@nucleo/constantes'
 import { Revelar, Rotulo, Vacio, BotonRecorrido3D } from './ui'
 import { TenerEnCuenta } from './InfoPublicacion'
 
-export default function Recorrido({ procesion, onVer3D }) {
+export default function Recorrido({ procesion, yo = null, onVer3D }) {
   const tramos = tramosOrdenados(procesion.tramos || [])
+
+  // Si ya te has buscado: que piezas cargas en cada tramo
+  const mio = useMemo(() => {
+    const m = {}
+    if (!yo) return m
+    ordenProcesional(procesion, yo.id).forEach((o) => {
+      if (o.carga) m[o.tramo.id] = new Set(o.partes.map((p) => p.pieza))
+    })
+    return m
+  }, [procesion, yo])
+  const cargasAlgo = Object.keys(mio).length > 0
 
   const tenerEnCuenta = procesion.info?.tener_en_cuenta
 
@@ -31,6 +43,13 @@ export default function Recorrido({ procesion, onVer3D }) {
 
       <TenerEnCuenta texto={tenerEnCuenta} />
 
+      {cargasAlgo && (
+        <p className="flex items-center gap-2 text-[15px] text-crema-suave">
+          <span className="h-3 w-3 shrink-0 rounded-full bg-oro" aria-hidden="true" />
+          En dorado, los tramos en los que cargas.
+        </p>
+      )}
+
       {porFase.map(({ fase, lista }) => (
         <div key={fase.id}>
           <Rotulo>{fase.nombre}</Rotulo>
@@ -41,7 +60,7 @@ export default function Recorrido({ procesion, onVer3D }) {
             />
             {lista.map((t) => {
               numero += 1
-              return <Tramo key={t.id} tramo={t} numero={numero} />
+              return <Tramo key={t.id} tramo={t} numero={numero} mias={mio[t.id]} />
             })}
           </ol>
         </div>
@@ -50,7 +69,7 @@ export default function Recorrido({ procesion, onVer3D }) {
       {procesion.normativa && (
         <div>
           <Rotulo>Normativa de la cuadrilla</Rotulo>
-          <p className="prosa whitespace-pre-wrap border-l-2 border-oro/60 pl-4">
+          <p className="prosa whitespace-pre-wrap rounded-sm border border-oro/25 bg-morado-black/50 px-4 py-3">
             {procesion.normativa}
           </p>
         </div>
@@ -59,12 +78,15 @@ export default function Recorrido({ procesion, onVer3D }) {
   )
 }
 
-function Tramo({ tramo, numero }) {
+function Tramo({ tramo, numero, mias }) {
+  const cargo = !!mias
   return (
     <Revelar as="li" className="relative pb-5 pl-10 last:pb-0">
       <span
-        className="absolute left-0 top-0 flex h-[27px] w-[27px] items-center justify-center rounded-full
-                   border border-oro/60 bg-morado-black font-titulo text-[11.5px] font-semibold text-oro-pale"
+        className={`absolute left-0 top-0 flex h-[27px] w-[27px] items-center justify-center rounded-full
+                   border font-sans text-xs font-semibold ${
+                     cargo ? 'border-oro-pale bg-oro text-morado-black' : 'border-oro/60 bg-morado-black text-oro-pale'
+                   }`}
       >
         {numero}
       </span>
@@ -72,7 +94,7 @@ function Tramo({ tramo, numero }) {
       <p className="pt-0.5 text-[15px] font-bold leading-snug text-crema">{tramo.nombre}</p>
 
       {(tramo.desde || tramo.hasta) && (
-        <p className="mt-0.5 font-texto text-[16px] italic leading-snug text-oro-light/70">
+        <p className="mt-0.5 font-texto text-[16px] italic leading-snug text-oro-suave">
           {tramo.desde || '—'} — {tramo.hasta || '—'}
         </p>
       )}
@@ -80,20 +102,28 @@ function Tramo({ tramo, numero }) {
       {(tramo.turno_trono || tramo.turno_cruz) && (
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {tramo.turno_trono && (
-            <span className="rounded-sm border border-oro/45 bg-oro/15 px-2 py-0.5 text-[11.5px] font-bold text-oro-light">
-              {PIEZAS.trono.nombre} {tramo.turno_trono}
+            <span className={`rounded-sm border px-2 py-0.5 text-xs font-bold ${
+              mias?.has('trono')
+                ? 'border-oro-pale bg-oro text-morado-black'
+                : 'border-oro/45 bg-oro/15 text-oro-light'
+            }`}>
+              {PIEZAS.trono.nombre} {tramo.turno_trono}{mias?.has('trono') && ' · vas tú'}
             </span>
           )}
           {tramo.turno_cruz && (
-            <span className="rounded-sm border border-sky-400/45 bg-sky-500/15 px-2 py-0.5 text-[11.5px] font-bold text-sky-200">
-              Cruz {tramo.turno_cruz}
+            <span className={`rounded-sm border px-2 py-0.5 text-xs font-bold ${
+              mias?.has('cruz')
+                ? 'border-plata-100 bg-plata-200 text-plata-900'
+                : 'border-plata-400/45 bg-plata-500/15 text-plata-200'
+            }`}>
+              Cruz {tramo.turno_cruz}{mias?.has('cruz') && ' · vas tú'}
             </span>
           )}
         </div>
       )}
 
       {tramo.texto && (
-        <p className="prosa mt-2 whitespace-pre-wrap text-[16px] text-crema/75">
+        <p className="prosa mt-2 whitespace-pre-wrap text-[16px] text-crema-suave">
           {tramo.texto}
         </p>
       )}

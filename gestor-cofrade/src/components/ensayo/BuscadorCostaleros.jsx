@@ -77,7 +77,7 @@ export default function BuscadorCostaleros({ censo, yaApuntados, onElegir, onNoE
                               ${apuntado ? 'opacity-40 cursor-not-allowed' : 'hover:bg-oro/10'}`}
                 >
                   <span className="flex-1 min-w-0 truncate font-medium">{c.nombre}</span>
-                  <span className="text-xs text-slate-400 shrink-0">{c.altura} cm</span>
+                  <span className="text-xs text-slate-500 shrink-0">{c.altura} cm</span>
                   {apuntado && <span className="text-xs text-emerald-600 shrink-0"><Icono i="tabler:check" /></span>}
                 </button>
               )

@@ -81,16 +81,16 @@ export default function Login() {
           <h1 className="font-serif text-3xl font-bold text-oro tracking-wide">
             GESTOR TURNOS
           </h1>
-          <p className="text-oro-light/70 text-sm mt-2 leading-relaxed">
+          <p className="text-oro-suave text-sm mt-2 leading-relaxed">
             Tercio del Cristo de la Agonía y María Magdalena
             <br />
-            <span className="text-oro-light/50 text-xs">
+            <span className="text-oro-apagado text-xs">
               M.I. Mayordomía de Ntro. Padre Jesús Nazareno · Orihuela
             </span>
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-2xl p-8 border-t-4 border-oro animate-hoja-entra">
+        <div className="bg-white rounded-2xl shadow-2xl p-8 ring-1 ring-oro/40 animate-hoja-entra">
           <div key={modo} className="animate-subir">
 
           {/* ---------- MODO LOGIN ---------- */}
@@ -250,7 +250,7 @@ export default function Login() {
           </div>
         </div>
 
-        <p className="text-center text-oro-light/30 text-xs mt-6">
+        <p className="text-center text-oro-apagado text-xs mt-6">
           Sistema de Gestión de Turnos · v2.0
         </p>
       </div>

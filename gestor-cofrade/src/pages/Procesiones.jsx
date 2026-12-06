@@ -10,12 +10,13 @@ import {
   asegurarProcesionesDelAnio, marcarBorrada, separarPorAnio, TIPOS_AUTOMATICOS,
   existeMismoDia, validarNombrePersonalizado,
 } from '../lib/procesiones'
-import { TIPOS_PROCESION, ESTADOS_PROCESION, PRESETS_PROCESION } from '../lib/constantes'
+import { TIPOS_PROCESION, PRESETS_PROCESION, estadoPublicacion } from '../lib/constantes'
 import { ocupantes } from '../lib/cuadrante'
 import { P } from '../lib/roles'
 import { useAuth } from '../context/AuthContext'
 import { Page, PageHeader, Cargando, Vacio, Modal, Alerta, Toast } from '../components/ui'
 import Icono from '../components/Icono'
+import { cuenta } from '../lib/plural'
 
 export default function Procesiones() {
   const { puede } = useAuth()
@@ -126,7 +127,7 @@ export default function Procesiones() {
       <PageHeader
         titulo="Procesiones"
         icono="tabler:cross"
-        subtitulo={`${lista.length} procesión(es) · ${lista.filter((p) => p.publicado).length} publicada(s)`}
+        subtitulo={`${cuenta(lista.length, 'procesión', 'procesiones')} · ${cuenta(lista.filter((p) => p.publicado).length, 'publicada', 'publicadas')}`}
       >
         {puedeEditar && (
           <button onClick={() => setModalNueva(true)} className="btn-oro">
@@ -159,11 +160,11 @@ export default function Procesiones() {
               <h2 className="font-serif text-lg font-bold text-slate-700 mb-3 flex items-center gap-3">
                 {anio}
                 {Number(anio) === anioActual && (
-                  <span className="chip bg-oro/20 text-oro-dark">Año en curso</span>
+                  <span className="chip bg-oro/20 text-oro-texto">Año en curso</span>
                 )}
                 <span className="flex-1 h-px bg-slate-200" />
-                <span className="text-xs font-normal text-slate-400">
-                  {procs.length} procesión(es)
+                <span className="text-xs font-normal text-slate-500">
+                  {cuenta(procs.length, 'procesión', 'procesiones')}
                 </span>
               </h2>
 
@@ -183,7 +184,7 @@ export default function Procesiones() {
           ))}
 
           {porAnio.length === 0 && (
-            <div className="card p-8 text-center text-sm text-slate-400">
+            <div className="card p-8 text-center text-sm text-slate-500">
               No hay procesiones de {anioActual}.
             </div>
           )}
@@ -200,7 +201,7 @@ export default function Procesiones() {
                 </span>
                 <span className="chip bg-slate-100 text-slate-600">{archivo.length}</span>
                 <span className="flex-1 h-px bg-slate-200" />
-                <span className="text-slate-400 text-sm">
+                <span className="text-slate-500 text-sm">
                   {archivoAbierto ? <><Icono i="tabler:chevron-down" /> Ocultar</> : <><Icono i="tabler:chevron-right" /> Ver archivo</>}
                 </span>
               </button>
@@ -265,7 +266,7 @@ export default function Procesiones() {
 
 function TarjetaProcesion({ procesion: p, puedeEditar, puedeBorrar, archivada, onDuplicar, onBorrar }) {
   const tipo = TIPOS_PROCESION[p.tipo] || TIPOS_PROCESION.extraordinaria
-  const estado = ESTADOS_PROCESION[p.estado] || ESTADOS_PROCESION.borrador
+  const estado = estadoPublicacion(p)
 
   const nTrono = p.cuadrante_trono ? ocupantes(p.cuadrante_trono).length : 0
   const nCruz = p.cuadrante_cruz ? ocupantes(p.cuadrante_cruz).length : 0
@@ -279,7 +280,7 @@ function TarjetaProcesion({ procesion: p, puedeEditar, puedeBorrar, archivada, o
         <div className="flex items-center gap-3 min-w-0">
           <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0
                           ${p.tipo === 'viernes' ? 'bg-morado/10 text-morado'
-                            : p.tipo === 'miercoles' ? 'bg-oro/20 text-oro-dark'
+                            : p.tipo === 'miercoles' ? 'bg-oro/20 text-oro-texto'
                             : 'bg-slate-100 text-slate-600'}
                           ${esLetra ? 'font-serif text-xl font-bold' : 'text-xl'}`}>
             <Icono i={tipo.icono} />
@@ -301,7 +302,7 @@ function TarjetaProcesion({ procesion: p, puedeEditar, puedeBorrar, archivada, o
           <Icono i="tabler:cross" /> {nTrono} en trono
         </span>
         {p.lleva_cruz && (
-          <span className="chip bg-sky-100 text-sky-800">
+          <span className="chip bg-plata-100 text-plata-800">
             <Icono i="tabler:cross-filled" /> {nCruz} en cruz
           </span>
         )}

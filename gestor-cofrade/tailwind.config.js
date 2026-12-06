@@ -1,26 +1,16 @@
 /** @type {import('tailwindcss').Config} */
+import comun from './tailwind.preset.js'
 
 const POSARSE = 'cubic-bezier(0.22, 0.75, 0.2, 1)'
 
 export default {
+  presets: [comun],
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
+      // Colores comunes con el portal: tailwind.preset.js
       colors: {
-        // Paleta Mayordomia Ntro. Padre Jesus Nazareno
-        morado: {
-          DEFAULT: '#4F1243',
-          light: '#7a1b67',
-          dark: '#2a0a23',
-          deep: '#1a0514',
-          black: '#0c0209',
-        },
-        oro: {
-          DEFAULT: '#D1B514',
-          light: '#e8d08c',
-          dark: '#97820B',
-        },
-        // Rojo de la cruz del escudo de la Mayordomia
+        // Rojo de la cruz del escudo de la Mayordomia (pase de lista)
         rojo: {
           DEFAULT: '#A10709',
           light: '#C8292B',

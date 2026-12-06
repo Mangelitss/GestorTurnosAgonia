@@ -35,7 +35,7 @@ export const LUGARES_BASE = [
 
 // Color e icono por tipo (los tipos nuevos usan el estilo por defecto)
 export const ESTILO_TIPO = {
-  'Ensayo': { icono: 'tabler:clipboard-list', chip: 'bg-oro/20 text-oro-dark border-oro/40', punto: 'bg-oro' },
+  'Ensayo': { icono: 'tabler:clipboard-list', chip: 'bg-oro/20 text-oro-texto border-oro/40', punto: 'bg-oro' },
   'Reunión de Costaleros': { icono: 'tabler:message', chip: 'bg-sky-100 text-sky-800 border-sky-300', punto: 'bg-sky-500' },
   'Mudá del Trono': { icono: 'tabler:tool', chip: 'bg-amber-100 text-amber-800 border-amber-300', punto: 'bg-amber-500' },
   'Misa de Hermandad': { icono: 'tabler:building-church', chip: 'bg-morado/10 text-morado border-morado/30', punto: 'bg-morado' },

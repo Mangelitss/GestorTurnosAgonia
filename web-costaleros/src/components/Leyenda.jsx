@@ -13,12 +13,12 @@ export const ESTILO_MARCA = {
   tramos_seguidos: 'border-orange-400/90 bg-orange-600/45 text-orange-50',
 }
 
-export const ESTILO_NORMAL = 'border-oro/15 bg-morado-black/60 text-crema/90'
+export const ESTILO_NORMAL = 'border-oro/15 bg-morado-black/60 text-crema'
 
 export default function Leyenda({ pub, conYo = false }) {
   return (
     <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-y border-oro/15
-                    px-2 py-2.5 text-[11.5px] font-semibold">
+                    px-2 py-2.5 text-xs font-semibold">
       <Muestra clase="border-oro/25 bg-morado-black/60" texto="Un solo turno" />
       {marcasPosibles(pub).map((m) => (
         <Muestra key={m.id} clase={ESTILO_MARCA[m.id]} texto={m.nombre} titulo={m.descripcion} />
@@ -30,7 +30,7 @@ export default function Leyenda({ pub, conYo = false }) {
 
 function Muestra({ clase, texto, titulo }) {
   return (
-    <span className="flex items-center gap-1.5 text-crema/85" title={titulo}>
+    <span className="flex items-center gap-1.5 text-crema" title={titulo}>
       <span className={`h-3.5 w-5 shrink-0 rounded-[2px] border ${clase}`} />
       {texto}
     </span>
