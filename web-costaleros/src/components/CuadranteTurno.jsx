@@ -10,7 +10,7 @@
 
 import { PIEZAS } from '@nucleo/constantes'
 import { limpiarNombre } from '../lib/datos'
-import { ESTILO_MARCA } from './Leyenda'
+import { ESTILO_MARCA, ESTILO_NORMAL } from './Leyenda'
 
 // "Izquierda" -> "Izq." en pantallas estrechas
 const CORTO = { Izquierda: 'Izq.', Centro: 'Centro', Derecha: 'Der.' }
@@ -119,31 +119,20 @@ function Puesto({ existe, persona, resaltarId, marcas }) {
     )
   }
 
+  // Tu casilla lleva el mismo color que la de los demas (el de lo
+  // que haces); solo se distingue por el marco dorado.
   const yo = resaltarId && persona.costalero_id === resaltarId
-  const marca = ESTILO_MARCA[marcas[persona.costalero_id]]
+  const color = ESTILO_MARCA[marcas[persona.costalero_id]] || ESTILO_NORMAL
 
-  const contenido = (
-    <span className="min-w-0 break-words font-semibold [hyphens:auto]" lang="es">
-      {limpiarNombre(persona.nombre)}
-    </span>
-  )
-
-  if (yo) {
-    return (
-      <div className="flex min-h-[40px] animate-resplandor items-center bg-oro px-1.5 py-1 text-[13px]
-                      font-extrabold leading-tight text-morado-black sm:px-2.5">
-        {contenido}
-      </div>
-    )
-  }
-
-  // La marca va en una capa encima del fondo opaco de la celda
+  // El color va en una capa encima del fondo opaco de la celda
   return (
-    <div className="bg-morado-black">
-      <div className={`flex h-full min-h-[40px] items-center px-1.5 py-1 text-[13px] leading-tight sm:px-2.5 ${
-        marca ? `border ${marca}` : 'text-crema'
+    <div className={`bg-morado-black ${yo ? 'relative z-10 animate-resplandor outline outline-2 -outline-offset-2 outline-oro-pale' : ''}`}>
+      <div className={`flex h-full min-h-[40px] items-center border px-1.5 py-1 text-[13px] leading-tight sm:px-2.5 ${color} ${
+        yo ? 'font-extrabold' : ''
       }`}>
-        {contenido}
+        <span className="min-w-0 break-words font-semibold [hyphens:auto]" lang="es">
+          {limpiarNombre(persona.nombre)}
+        </span>
       </div>
     </div>
   )

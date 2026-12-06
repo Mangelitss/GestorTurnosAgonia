@@ -12,6 +12,7 @@ export default {
     './index.html',
     './src/**/*.{js,jsx}',
     '../gestor-cofrade/src/lib/**/*.js',
+    '../gestor-cofrade/src/components/Recorrido3D.jsx',
   ],
   theme: {
     extend: {

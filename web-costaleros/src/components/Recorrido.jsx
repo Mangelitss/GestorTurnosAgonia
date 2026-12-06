@@ -10,7 +10,7 @@ import { FASES, PIEZAS } from '@nucleo/constantes'
 import { Revelar, Rotulo, Vacio } from './ui'
 import { TenerEnCuenta } from './InfoPublicacion'
 
-export default function Recorrido({ procesion, yo = null }) {
+export default function Recorrido({ procesion, yo = null, onVer3D }) {
   const tramos = tramosOrdenados(procesion.tramos || [])
 
   // Si ya te has buscado: que piezas cargas en cada tramo
@@ -39,6 +39,16 @@ export default function Recorrido({ procesion, yo = null }) {
 
   return (
     <div className="animate-aparecer space-y-8">
+      {onVer3D && (
+        <button onClick={onVer3D} className="btn-linea flex w-full items-center justify-center gap-2.5">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
+               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 2.5 3.5 7v10L12 21.5 20.5 17V7L12 2.5ZM3.5 7 12 11.5 20.5 7M12 11.5v10" />
+          </svg>
+          Ver el recorrido en 3D
+        </button>
+      )}
+
       <TenerEnCuenta texto={tenerEnCuenta} />
 
       {cargasAlgo && (

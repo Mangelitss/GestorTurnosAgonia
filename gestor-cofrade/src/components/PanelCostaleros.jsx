@@ -34,8 +34,6 @@ export default function PanelCostaleros({
   soloLectura,
   onCompletar,          // (conRepetidores) => void
   filtros = FILTROS_PROCESION,
-  ausentes = null,      // Set de ids que no han venido (ensayos)
-  onHaLlegado = null,   // (costalero) => void
   abiertoInicial = true,
 }) {
   const [abierto, setAbierto] = useState(abiertoInicial)
@@ -94,7 +92,6 @@ export default function PanelCostaleros({
             <p className="text-xs text-slate-500">
               <b className="text-morado">{apuntados.length}</b> apuntados ·{' '}
               <b className={cuentas.sin ? 'text-amber-700' : 'text-emerald-700'}>{cuentas.sin}</b> sin asignar
-              {ausentes?.size > 0 && <> · <b className="text-red-700">{ausentes.size}</b> ausentes</>}
             </p>
 
             <input
@@ -141,9 +138,7 @@ export default function PanelCostaleros({
                 costalero={c}
                 asignado={asigDe(c)}
                 censoPorId={censoPorId}
-                arrastrable={puedeArrastrar && !ausentes?.has(c.id)}
-                ausente={!!ausentes?.has(c.id)}
-                onHaLlegado={onHaLlegado}
+                arrastrable={puedeArrastrar}
               />
             ))}
           </ul>
@@ -175,7 +170,7 @@ export default function PanelCostaleros({
   )
 }
 
-function Fila({ costalero: c, asignado, censoPorId, arrastrable, ausente, onHaLlegado }) {
+function Fila({ costalero: c, asignado, censoPorId, arrastrable }) {
   const sigla = siglaHombro(preferencia({ costalero_id: c.id, pref_hombro: c.pref_hombro }, censoPorId))
 
   return (
@@ -186,9 +181,7 @@ function Fila({ costalero: c, asignado, censoPorId, arrastrable, ausente, onHaLl
         e.dataTransfer.effectAllowed = 'copy'
       }}
       className={`rounded-lg border px-2.5 py-1.5 transition-colors ${
-        ausente
-          ? 'border-red-200 bg-red-50'
-          : asignado.length ? 'border-slate-200 bg-white' : 'border-amber-200 bg-amber-50'
+        asignado.length ? 'border-slate-200 bg-white' : 'border-amber-200 bg-amber-50'
       } ${arrastrable ? 'cursor-grab active:cursor-grabbing hover:border-oro' : ''}`}
     >
       <div className="flex items-baseline gap-1.5">
@@ -203,22 +196,11 @@ function Fila({ costalero: c, asignado, censoPorId, arrastrable, ausente, onHaLl
         )}
         <span className="text-xs text-slate-500 tabular-nums shrink-0">{c.altura} cm</span>
       </div>
-      {ausente ? (
-        <p className="flex items-center justify-between gap-2 text-xs font-semibold text-red-700">
-          No ha venido
-          {onHaLlegado && (
-            <button type="button" onClick={() => onHaLlegado(c)} className="text-morado underline min-h-[24px]">
-              Ha llegado
-            </button>
-          )}
-        </p>
-      ) : (
-        <p className={`text-xs truncate ${asignado.length ? 'text-slate-500' : 'text-amber-700 font-semibold'}`}>
-          {asignado.length
-            ? asignado.map((a) => `${a.pieza === 'cruz' ? 'Cruz' : 'Trono'} ${a.turno}`).join(' · ')
-            : 'Sin asignar'}
-        </p>
-      )}
+      <p className={`text-xs truncate ${asignado.length ? 'text-slate-500' : 'text-amber-700 font-semibold'}`}>
+        {asignado.length
+          ? asignado.map((a) => `${a.pieza === 'cruz' ? 'Cruz' : 'Trono'} ${a.turno}`).join(' · ')
+          : 'Sin asignar'}
+      </p>
     </li>
   )
 }
@@ -226,7 +208,7 @@ function Fila({ costalero: c, asignado, censoPorId, arrastrable, ausente, onHaLl
 // =============================================================
 //  VISTA PREVIA DE "COMPLETAR HUECOS"
 // =============================================================
-export function ModalCompletar({ resultado, cuadrante, nombrePieza, onCerrar, onAplicar }) {
+export function ModalCompletar({ resultado, cuadrante, nombrePieza, extra = null, onCerrar, onAplicar }) {
   const hay = !!resultado
   const colocados = resultado?.colocados || []
   const fuera = resultado?.fuera || []
@@ -240,6 +222,7 @@ export function ModalCompletar({ resultado, cuadrante, nombrePieza, onCerrar, on
   return (
     <Modal abierto={hay} onCerrar={onCerrar} titulo={`Completar huecos de ${nombrePieza}`} ancho="max-w-2xl">
       <div className="space-y-4">
+        {extra}
         {colocados.length === 0 ? (
           <Alerta tipo="aviso">
             Nadie puede entrar sin romper el orden de alturas o los hombros, o no queda

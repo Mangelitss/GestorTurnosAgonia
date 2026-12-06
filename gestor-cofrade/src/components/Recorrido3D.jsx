@@ -107,6 +107,8 @@ export default function Recorrido3D({ abierto, onCerrar, coords, tramos, titulo,
   if (aspecto === '16:9') { w = Math.min(ventana.w, (ventana.h * 16) / 9); h = (w * 9) / 16 }
   if (aspecto === '9:16') { h = Math.min(ventana.h, (ventana.w * 16) / 9); w = (h * 9) / 16 }
   const vertical = w / h < 0.9
+  // En el movil la barra se queda en lo esencial para no tapar la tarjeta
+  const estrecho = ventana.w < 640
   useEffect(() => { motorRef.current?.redimensionar() }, [w, h])
 
   // ---------- Acciones ----------
@@ -162,11 +164,13 @@ export default function Recorrido3D({ abierto, onCerrar, coords, tramos, titulo,
     if (arrastre.current.reanudar) reproducir()
   }
 
-  // La tarjeta conserva el último contenido mientras se desvanece
-  const ultimaParada = useRef(null)
-  const p = parada !== null ? paradas[parada] : null
-  if (p) ultimaParada.current = { ...p, indice: parada }
-  const tarjeta = ultimaParada.current
+  // La tarjeta del tramo está SIEMPRE a la vista (también grabando):
+  // en cada momento dice qué tramo es y qué turno lleva cada pieza.
+  // Al parar en un relevo enseña además la cuenta atrás.
+  let enCurso = 0
+  paradas.forEach((pa, i) => { if (pa.d <= progreso.d + 0.5) enCurso = i })
+  const indiceTarjeta = parada !== null ? parada : enCurso
+  const tarjeta = paradas[indiceTarjeta] ? { ...paradas[indiceTarjeta], indice: indiceTarjeta } : null
 
   if (!abierto) return null
 
@@ -188,14 +192,14 @@ export default function Recorrido3D({ abierto, onCerrar, coords, tramos, titulo,
         />
 
         {/* Cabecera */}
-        <header className={`pointer-events-none absolute top-6 ${vertical ? 'inset-x-0 text-center' : 'left-7'}`} style={{ textShadow: '0 2px 12px rgba(0,0,0,.8)' }}>
+        <header className={`pointer-events-none absolute ${vertical && !modoVideo ? 'top-[62px]' : 'top-6'} ${vertical ? 'inset-x-0 text-center' : 'left-7'}`} style={{ textShadow: '0 2px 12px rgba(0,0,0,.8)' }}>
           {subtitulo && <p className="text-xs font-semibold uppercase tracking-[0.32em] text-[#e2b84f]">{subtitulo}</p>}
           <h1 className="mt-2 font-serif text-[26px] font-bold tracking-wide text-[#f4ead2]">{titulo}</h1>
           <div className={`mt-2.5 h-px w-28 bg-gradient-to-r from-[#e2b84f] to-transparent ${vertical ? 'mx-auto' : ''}`} />
         </header>
 
         {/* Tarjeta de la parada */}
-        <article className={`r3d-card ${p ? 'visible' : ''}`} aria-live="polite">
+        <article className={`r3d-card ${tarjeta && listo ? 'visible' : ''}`} aria-live="polite">
           <span className="esq a" /><span className="esq b" /><span className="esq c" /><span className="esq d" />
           {tarjeta && (
             <>
@@ -224,9 +228,11 @@ export default function Recorrido3D({ abierto, onCerrar, coords, tramos, titulo,
                   </>
                 )}
               </div>
-              <div key={tarjeta.indice} className={`temporizador ${estado.reproduciendo ? '' : 'pausado'}`} style={{ '--pausa': `${tarjeta.pausa}s` }}>
-                <span />
-              </div>
+              {parada !== null && (
+                <div key={tarjeta.indice} className={`temporizador ${estado.reproduciendo ? '' : 'pausado'}`} style={{ '--pausa': `${tarjeta.pausa}s` }}>
+                  <span />
+                </div>
+              )}
             </>
           )}
         </article>
@@ -275,7 +281,7 @@ export default function Recorrido3D({ abierto, onCerrar, coords, tramos, titulo,
               <IconoMando n="repetir" />
             </button>
 
-            <div className="flex min-w-[180px] flex-[1_1_220px] items-center gap-3">
+            <div className="flex min-w-[140px] flex-[1_1_160px] items-center gap-3">
               <div
                 ref={pistaRef}
                 className="relative h-7 flex-1 cursor-pointer touch-none"
@@ -306,14 +312,15 @@ export default function Recorrido3D({ abierto, onCerrar, coords, tramos, titulo,
               ))}
             </div>
             <select
-              value={aspecto} onChange={(e) => setAspecto(e.target.value)} title="Encuadre de grabación"
+              value={aspecto}
+              style={estrecho ? { display: 'none' } : undefined} onChange={(e) => setAspecto(e.target.value)} title="Encuadre de grabación"
               className="h-10 rounded-xl border-0 bg-white/5 px-2.5 text-xs text-[#f4ead2] outline-none [&>option]:bg-[#1b0f24]"
             >
               <option value="full">Pantalla completa</option>
               <option value="16:9">16:9 YouTube</option>
               <option value="9:16">9:16 TikTok/Reels</option>
             </select>
-            <button onClick={pantallaCompleta} title="Pantalla completa (F)" className="grid h-10 w-10 place-items-center rounded-xl bg-white/5 hover:bg-oro/15">
+            <button onClick={pantallaCompleta} style={estrecho ? { display: 'none' } : undefined} title="Pantalla completa (F)" className="grid h-10 w-10 place-items-center rounded-xl bg-white/5 hover:bg-oro/15">
               <IconoMando n="pantalla" />
             </button>
             <button

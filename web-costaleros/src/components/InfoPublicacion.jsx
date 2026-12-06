@@ -1,22 +1,21 @@
 // =============================================================
-//  INFORMACION DE LA PROCESION O DEL ENSAYO
+//  INFORMACION DE LA PROCESION
 //
 //  Arriba solo lo que hay que ver nada mas entrar: los avisos y
 //  las horas, en un bloque compacto para que el buscador quede a
 //  la vista sin hacer scroll en el movil. "A tener en cuenta" va
-//  en el apartado Recorrido (o debajo, en los ensayos).
+//  en el apartado Recorrido.
 // =============================================================
 
 import { Rotulo } from './ui'
 
 export default function InfoPublicacion({ pub }) {
   const info = pub.info || {}
-  const esEnsayo = pub.clase === 'ensayo'
 
+  // Solo la citación: es la hora que le importa al costalero
+  // (la salida y la recogida, aunque se sepan, no se enseñan)
   const horas = [
-    { etiqueta: esEnsayo ? 'Hora' : 'Citación', valor: info.citacion_hora },
-    { etiqueta: 'Salida', valor: info.salida_hora },
-    { etiqueta: 'Recogida', valor: info.recogida_hora },
+    { etiqueta: 'Citación', valor: info.citacion_hora },
   ].filter((h) => h.valor)
 
   const avisos = info.avisos || []

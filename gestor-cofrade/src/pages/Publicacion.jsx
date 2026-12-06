@@ -4,7 +4,9 @@
 //  Desde aqui el cuadrillero decide:
 //    - si la web se ve o no (interruptor general)
 //    - con que codigo se entra
-//    - que procesiones y ensayos salen, y su informacion
+//    - que procesiones salen, y su informacion
+//
+//  Los ensayos ya no se publican: solo se trabajan en el panel.
 //
 //  La web no lee nunca /procesiones ni /ensayos: lee una copia
 //  limpia que se regenera con cada cambio (ver lib/publicacion.js).
@@ -14,18 +16,17 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   leerConfigPortal, regenerarPortal, mostrarWeb, ocultarWeb, cambiarCodigo,
-  marcarProcesion, marcarEnsayo, guardarInfoWeb, guardarUrlWeb, tieneCambiosSinSubir,
+  marcarProcesion, guardarInfoWeb, guardarUrlWeb, tieneCambiosSinSubir,
   TIPOS_UNICOS,
 } from '../lib/publicacion'
 import {
   infoWeb, problemaCodigo, normalizarCodigo, CODIGO_MINIMO, CODIGO_MAXIMO,
 } from '../lib/portal'
 import { leerProcesiones, indexarCenso, tramosSinTurno, esArchivada } from '../lib/procesiones'
-import { leerEnsayos } from '../lib/ensayos'
 import { leerCenso } from '../lib/censo'
 import { detectarConflictos } from '../lib/conflictos'
-import { fechaBonitaConAnio } from '../lib/calendario'
 import { TIPOS_PROCESION, estadoPublicacion } from '../lib/constantes'
+import { fechaBonitaConAnio } from '../lib/calendario'
 import { COL } from '../lib/firebase'
 import { P } from '../lib/roles'
 import { useAuth, nombreConComa } from '../context/AuthContext'
@@ -40,7 +41,6 @@ export default function Publicacion() {
 
   const [cfg, setCfg] = useState(null)
   const [procesiones, setProcesiones] = useState([])
-  const [ensayos, setEnsayos] = useState([])
   const [censo, setCenso] = useState([])
   const [cargando, setCargando] = useState(true)
   const [ocupado, setOcupado] = useState(false)
@@ -53,12 +53,11 @@ export default function Publicacion() {
   const avisar = (mensaje, tipo = 'exito') => setToast({ mensaje, tipo })
 
   async function recargar() {
-    const [c, p, e, cen] = await Promise.all([
-      leerConfigPortal(), leerProcesiones(), leerEnsayos(), leerCenso(),
+    const [c, p, cen] = await Promise.all([
+      leerConfigPortal(), leerProcesiones(), leerCenso(),
     ])
     setCfg(c)
     setProcesiones(p)
-    setEnsayos(e)
     setCenso(cen)
   }
 
@@ -101,18 +100,12 @@ export default function Publicacion() {
     return { item: p, problemas, pendiente: tieneCambiosSinSubir(p, cfg?.generado_en) }
   }), [procesiones, censoPorId, cfg])
 
-  const filasEns = useMemo(() => ensayos.map((e) => {
-    const problemas = []
-    if (!e.cuadrante) problemas.push('El cuadrante no está generado')
-    return { item: e, problemas, pendiente: tieneCambiosSinSubir(e, cfg?.generado_en) }
-  }), [ensayos, cfg])
 
   const anio = new Date().getFullYear()
   const procActuales = filasProc.filter((f) => !esArchivada(f.item, anio) || f.item.publicado)
   const procArchivo = filasProc.filter((f) => esArchivada(f.item, anio) && !f.item.publicado)
-  const ensVisibles = filasEns.filter((f) => f.item.estado !== 'archivado' || f.item.publicado)
 
-  const publicadas = [...filasProc, ...filasEns].filter((f) => f.item.publicado)
+  const publicadas = filasProc.filter((f) => f.item.publicado)
   const hayPendientes = publicadas.some((f) => f.pendiente)
 
   if (cargando) return <Page><Cargando texto="Cargando la web de costaleros…" /></Page>
@@ -216,31 +209,6 @@ export default function Publicacion() {
         ))}
       </Seccion>
 
-      {/* ---- Ensayos ---- */}
-      <Seccion
-        titulo="Ensayos"
-        ayuda="La hora, el lugar y las indicaciones se cogen del propio ensayo."
-      >
-        {ensVisibles.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm text-slate-500">No hay ensayos abiertos.</p>
-        ) : ensVisibles.map((f) => (
-          <FilaPublicable
-            key={f.item.id}
-            fila={f}
-            titulo={`Ensayo · ${fechaBonitaConAnio(f.item.fecha_iso)}`}
-            subtitulo={[f.item.hora, f.item.lugar].filter(Boolean).join(' · ')}
-            enlace={`/ensayos/${f.item.id}`}
-            puedePublicar={puedePublicar}
-            ocupado={ocupado}
-            onInfo={() => setEditandoInfo({ clase: 'ensayo', item: f.item })}
-            onMarcar={(si) => hacer(async () => {
-              await marcarEnsayo(f.item, si)
-              await regenerarPortal(usuario)
-            }, si ? 'Ensayo publicado.' : 'Ensayo retirado de la web.')}
-          />
-        ))}
-      </Seccion>
-
       <ModalCodigo
         abierto={modalCodigo}
         cfg={cfg}
@@ -258,7 +226,7 @@ export default function Publicacion() {
         onGuardar={(info) => {
           const { clase, item } = editandoInfo
           hacer(async () => {
-            await guardarInfoWeb(clase === 'ensayo' ? COL.ENSAYOS : COL.PROCESIONES, item.id, info)
+            await guardarInfoWeb(COL.PROCESIONES, item.id, info)
             if (item.publicado) await regenerarPortal(usuario)
             setEditandoInfo(null)
           }, item.publicado ? 'Información guardada y subida a la web.' : 'Información guardada.')
@@ -614,7 +582,6 @@ function ModalInfo({ datos, soloLectura, onCerrar, onGuardar }) {
   }, [datos])
 
   if (!datos) return null
-  const esEnsayo = datos.clase === 'ensayo'
   const item = datos.item
   const cambiar = (c) => setF((x) => ({ ...x, ...c }))
 
@@ -629,19 +596,11 @@ function ModalInfo({ datos, soloLectura, onCerrar, onGuardar }) {
     <Modal
       abierto
       onCerrar={onCerrar}
-      titulo={esEnsayo ? 'Información del ensayo' : `Información · ${item.nombre}`}
+      titulo={`Información · ${item.nombre}`}
       ancho="max-w-2xl"
     >
       <div className="space-y-5">
-        {esEnsayo ? (
-          <Alerta tipo="info">
-            Hora: <b>{item.hora || '—'}</b> · Lugar: <b>{item.lugar || '—'}</b>
-            {item.notas && <> · Indicaciones: {item.notas}</>}
-            <br />
-            Esto se cambia en el propio ensayo o en el calendario. Aquí solo añades avisos.
-          </Alerta>
-        ) : (
-          <>
+        <>
             <div className="grid gap-4 sm:grid-cols-2">
               <Campo label="Hora de citación">
                 <input type="time" className="input" disabled={soloLectura}
@@ -671,8 +630,7 @@ function ModalInfo({ datos, soloLectura, onCerrar, onGuardar }) {
               Los tramos (de dónde a dónde y qué turno carga cada uno) y la normativa salen
               solos de la procesión.
             </p>
-          </>
-        )}
+        </>
 
         <div>
           <label className="label">Avisos</label>

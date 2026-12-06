@@ -201,7 +201,8 @@ function escapar(s) {
 //  PDF DEL CUADRANTE
 // =============================================================
 
-export function pdfCuadrante(ensayo, cuadrante) {
+//  titulo: 'Turno real' o 'Turno de la encuesta'
+export function pdfCuadrante(ensayo, cuadrante, titulo = 'Turno real') {
   if (!cuadrante?.length) {
     alert('Este ensayo todavía no tiene un cuadrante generado.')
     return
@@ -260,7 +261,7 @@ export function pdfCuadrante(ensayo, cuadrante) {
   }).join('')
 
   const cuerpo = `
-    <h2 class="titulo">Cuadrante de Ensayo</h2>
+    <h2 class="titulo">Ensayo · ${escapar(titulo)}</h2>
     <p class="subtitulo">
       ${fechaBonita(ensayo.fecha_iso)} · ${escapar(ensayo.hora)} · ${escapar(ensayo.lugar)}
     </p>
@@ -268,60 +269,62 @@ export function pdfCuadrante(ensayo, cuadrante) {
     ${turnosHTML}
   `
 
-  imprimir(`Cuadrante ensayo ${fechaBonita(ensayo.fecha_iso)}`, cuerpo, 'landscape')
+  imprimir(`${titulo} ensayo ${fechaBonita(ensayo.fecha_iso)}`, cuerpo, 'landscape')
 }
 
 // =============================================================
-//  PDF DE LA LISTA DE ASISTENTES
+//  PDF DE LA ASISTENCIA
+//  Quien respondio que si a la encuesta y, si ya se ha pasado
+//  lista, quien vino, quien falto y quien llego sin avisar.
 // =============================================================
 
-export function pdfAsistentes(ensayo, asistentes, ausentes = []) {
-  if (!asistentes?.length && !ausentes.length) {
-    alert('Este ensayo todavía no tiene asistentes apuntados.')
+const ordenAlfabetico = (lista) => [...lista].sort((a, b) =>
+  a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' })
+)
+
+function tablaPersonas(titulo, personas, nota = () => '') {
+  if (!personas.length) return ''
+  return `
+    <h3 style="margin:18px 0 6px;color:#4F1243;font-size:13px">${titulo} (${personas.length})</h3>
+    <table class="lista">
+      <thead><tr><th>#</th><th>Costalero</th><th>Altura</th><th></th></tr></thead>
+      <tbody>${ordenAlfabetico(personas).map((p, i) => `
+        <tr>
+          <td style="width:30px;color:#999">${i + 1}</td>
+          <td><b>${escapar(p.nombre)}</b></td>
+          <td style="width:80px">${p.altura || '—'} cm</td>
+          <td style="width:120px;color:#A10709">${nota(p)}</td>
+        </tr>
+      `).join('')}</tbody>
+    </table>
+  `
+}
+
+export function pdfAsistencia(ensayo, { encuesta = [], asistencia = [], paseEmpezado = false } = {}) {
+  if (!encuesta.length && !asistencia.length) {
+    alert('Este ensayo todavía no tiene a nadie en la encuesta ni en la asistencia.')
     return
   }
 
-  const ordenados = [...asistentes].sort((a, b) =>
-    a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' })
-  )
+  const dijeron = new Set(encuesta.map((p) => p.costalero_id))
+  const vinieron = new Set(asistencia.map((p) => p.costalero_id))
+  const faltaron = encuesta.filter((p) => !vinieron.has(p.costalero_id))
 
-  const filas = ordenados.map((a, i) => `
-    <tr>
-      <td style="width:30px;color:#999">${i + 1}</td>
-      <td><b>${escapar(a.nombre)}</b></td>
-      <td style="width:80px">${a.altura || '—'} cm</td>
-      <td style="width:90px">${a.invitado ? 'Invitado' : 'Censo'}</td>
-    </tr>
-  `).join('')
+  const resumen = paseEmpezado
+    ? `<b>${encuesta.length}</b> dijeron que sí · <b>${asistencia.length}</b> vinieron ·
+       <b>${faltaron.length}</b> faltaron · <b>${asistencia.filter((p) => !dijeron.has(p.costalero_id)).length}</b> sin avisar`
+    : `<b>${encuesta.length}</b> dijeron que sí · todavía no se ha pasado lista`
 
   const cuerpo = `
-    <h2 class="titulo">Lista de Asistencia</h2>
+    <h2 class="titulo">Asistencia al ensayo</h2>
     <p class="subtitulo">
       ${fechaBonita(ensayo.fecha_iso)} · ${escapar(ensayo.hora)} · ${escapar(ensayo.lugar)}
-      &nbsp;·&nbsp; <b>${ordenados.length} asistentes</b>
-      ${ausentes.length ? `&nbsp;·&nbsp; <b>${ausentes.length} ausentes</b>` : ''}
+      &nbsp;·&nbsp; ${resumen}
     </p>
-    <table class="lista">
-      <thead>
-        <tr><th>#</th><th>Costalero</th><th>Altura</th><th>Origen</th></tr>
-      </thead>
-      <tbody>${filas}</tbody>
-    </table>
-    ${ausentes.length ? `
-      <h2 class="titulo" style="margin-top:24px">Apuntados que no vinieron</h2>
-      <table class="lista">
-        <thead><tr><th>#</th><th>Costalero</th><th>Altura</th></tr></thead>
-        <tbody>${[...ausentes]
-          .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }))
-          .map((a, i) => `
-            <tr>
-              <td style="width:30px;color:#999">${i + 1}</td>
-              <td><b>${escapar(a.nombre)}</b></td>
-              <td style="width:80px">${a.altura || '—'} cm</td>
-            </tr>
-          `).join('')}</tbody>
-      </table>
-    ` : ''}
+    ${paseEmpezado
+      ? tablaPersonas('Vinieron', asistencia, (p) => (dijeron.has(p.costalero_id) ? '' : 'Sin avisar'))
+        + tablaPersonas('Dijeron que sí y faltaron', faltaron)
+      : tablaPersonas('Respondieron que sí a la encuesta', encuesta)}
   `
 
   imprimir(`Asistencia ensayo ${fechaBonita(ensayo.fecha_iso)}`, cuerpo, 'portrait')

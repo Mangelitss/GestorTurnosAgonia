@@ -30,8 +30,6 @@ export function ResumenVara({ stats, vara, seccion }) {
               </span>
             </>
           )}
-          {' · '}
-          <span className="tabular-nums">{g.peso.toFixed(0)} kg</span>
           {g.sinTocar > 0 && (
             <span className="block text-red-600 font-semibold">
               {g.sinTocar} sin tocar
@@ -46,7 +44,7 @@ export function ResumenVara({ stats, vara, seccion }) {
 }
 
 // --- Panel completo desplegable ---
-export default function EstadisticasTurno({ stats, turno }) {
+export default function EstadisticasTurno({ stats, turno, pieza = 'trono' }) {
   const [abierto, setAbierto] = useState(false)
   if (!stats) return null
 
@@ -54,24 +52,32 @@ export default function EstadisticasTurno({ stats, turno }) {
 
   return (
     <div className="border-t border-slate-200">
-      <button
-        onClick={() => setAbierto((a) => !a)}
-        className="w-full flex items-center gap-2.5 px-5 py-2.5 hover:bg-slate-50 transition text-left"
-      >
-        <span className="text-sm font-semibold text-slate-600"><Icono i="tabler:chart-bar" /> Estadísticas</span>
+      <div className="flex items-center gap-2.5 px-5 py-3 flex-wrap">
+        <button
+          type="button"
+          onClick={() => setAbierto((a) => !a)}
+          aria-expanded={abierto}
+          className={`btn-ghost py-2 ${abierto ? 'border-morado/50 text-morado' : ''}`}
+        >
+          <Icono i="tabler:chart-bar" />
+          <span>{abierto ? 'Ocultar estadísticas' : 'Ver estadísticas'}</span>
+          <Icono
+            i="tabler:chevron-down"
+            className={`transition-transform duration-200 ${abierto ? 'rotate-180' : ''}`}
+          />
+        </button>
 
         {stats.avisos.length > 0 && (
           <span className="chip bg-amber-100 text-amber-800">
-            {stats.avisos.length} aviso{stats.avisos.length === 1 ? '' : 's'}
+            <Icono i="tabler:alert-triangle" className="mr-1" /> {stats.avisos.length} aviso{stats.avisos.length === 1 ? '' : 's'}
           </span>
         )}
 
         <span className="flex-1" />
-        <span className="text-xs text-slate-500">
-          {stats.mediaGeneral.toFixed(0)} cm · {stats.pesoTotal} kg
+        <span className="text-xs text-slate-400">
+          {stats.mediaGeneral.toFixed(0)} cm de media
         </span>
-        <span className="text-slate-500 text-xs"><Icono i={abierto ? 'tabler:chevron-down' : 'tabler:chevron-right'} /></span>
-      </button>
+      </div>
 
       {abierto && (
         <div className="animate-subir px-5 pb-5 space-y-4 bg-slate-50/50">
@@ -92,73 +98,8 @@ export default function EstadisticasTurno({ stats, turno }) {
             </div>
           )}
 
-          {/* ---- Tabla por vara y sección ---- */}
-          <div>
-            <p className="label mb-2">Por vara</p>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="text-slate-500">
-                    <th className="text-left py-1.5 font-semibold">Vara</th>
-                    <th className="text-center py-1.5 font-semibold">Ocupadas</th>
-                    <th className="text-center py-1.5 font-semibold">Media</th>
-                    <th className="text-center py-1.5 font-semibold">Rango</th>
-                    <th className="text-right py-1.5 font-semibold">Peso</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {varas.map((vara) =>
-                    SECCIONES.map((sec) => {
-                      const g = stats.grupos[vara][sec]
-                      const alerta = g.rango > RANGO_AVISO_CM
-                      return (
-                        <tr key={`${vara}-${sec}`} className={alerta ? 'bg-amber-50' : ''}>
-                          <td className="py-1.5 text-slate-700">
-                            {vara} <span className="text-slate-500">
-                              {sec === 'Detras' ? 'detrás' : 'delante'}
-                            </span>
-                          </td>
-                          <td className="text-center tabular-nums text-slate-600">
-                            {g.ocupadas}/{g.plazas}
-                          </td>
-                          <td className="text-center tabular-nums text-slate-700">
-                            {g.ocupadas ? `${g.media.toFixed(1)} cm` : '—'}
-                          </td>
-                          <td className={`text-center tabular-nums ${
-                            alerta ? 'text-amber-800 font-bold' : 'text-slate-600'
-                          }`}>
-                            {g.ocupadas > 1 ? `${g.rango} cm` : '—'}
-                          </td>
-                          <td className="text-right tabular-nums text-slate-700">
-                            {g.peso.toFixed(0)} kg
-                          </td>
-                        </tr>
-                      )
-                    })
-                  )}
-
-                  {/* Totales por vara */}
-                  {varas.map((vara) => (
-                    <tr key={`total-${vara}`} className="bg-slate-100 font-semibold">
-                      <td className="py-1.5 text-morado">Total {vara}</td>
-                      <td className="text-center tabular-nums text-slate-600">
-                        {stats.porVara[vara].ocupadas}/{stats.porVara[vara].plazas}
-                      </td>
-                      <td className="text-center tabular-nums text-slate-700">
-                        {stats.porVara[vara].media.toFixed(1)} cm
-                      </td>
-                      <td className="text-center tabular-nums text-slate-600">
-                        {stats.porVara[vara].rango} cm
-                      </td>
-                      <td className="text-right tabular-nums text-morado">
-                        {stats.porVara[vara].peso.toFixed(0)} kg
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          {/* ---- Por vara, dibujado como el trono ---- */}
+          <MapaVaras stats={stats} varas={varas} pieza={pieza} />
 
           {/* ---- Delante contra detrás ---- */}
           <div>
@@ -175,8 +116,8 @@ export default function EstadisticasTurno({ stats, turno }) {
                       {m.ocupadas ? `${m.media.toFixed(1)}` : '—'}
                       <span className="text-xs font-normal text-slate-500 ml-1">cm</span>
                     </p>
-                    <p className="text-xs text-slate-500 mt-1.5">
-                      {m.ocupadas ? `${m.min}–${m.max} cm · ${m.peso.toFixed(0)} kg` : 'Sin costaleros'}
+                    <p className="text-[11px] text-slate-500 mt-1.5">
+                      {m.ocupadas ? `${m.min}–${m.max} cm` : 'Sin costaleros'}
                     </p>
                   </div>
                 )
@@ -196,6 +137,109 @@ export default function EstadisticasTurno({ stats, turno }) {
           {/* ---- Equilibrio Izq/Der por altura ---- */}
           {stats.equilibrio && <EquilibrioVaras stats={stats} />}
         </div>
+      )}
+    </div>
+  )
+}
+
+// =============================================================
+//  POR VARA: el trono visto desde arriba
+//  Una columna por vara, delante arriba y detrás abajo, separadas
+//  por la barra del trono, como en el cuadrante.
+// =============================================================
+
+function MapaVaras({ stats, varas, pieza }) {
+  const columnas = { gridTemplateColumns: `repeat(${varas.length}, minmax(0, 1fr))` }
+
+  const fila = (sec) => (
+    <div className="grid gap-2" style={columnas}>
+      {varas.map((vara) => (
+        <CeldaVara key={vara} g={stats.grupos[vara][sec]} />
+      ))}
+    </div>
+  )
+
+  return (
+    <div>
+      <p className="label mb-2">Por vara</p>
+
+      <div className="bg-white rounded-lg border border-slate-200 p-3">
+        {/* Nombres de las varas */}
+        <div className="grid gap-2 mb-1.5" style={columnas}>
+          {varas.map((vara) => (
+            <p key={vara} className="text-[10px] font-bold text-morado/60 uppercase tracking-widest text-center">
+              {vara}
+            </p>
+          ))}
+        </div>
+
+        <p className="text-[9px] font-semibold text-oro-dark uppercase tracking-[0.3em] text-center mb-1">
+          Delante
+        </p>
+        {fila('Delante')}
+
+        {/* Barra del trono */}
+        <div className="my-2 rounded-md bg-gradient-to-r from-morado-deep via-morado to-morado-deep py-1.5 text-center">
+          <span className="text-[10px] font-bold text-oro tracking-[0.5em]">{pieza === 'cruz' ? '† C R U Z †' : '† T R O N O †'}</span>
+        </div>
+
+        {fila('Detras')}
+        <p className="text-[9px] font-semibold text-oro-dark uppercase tracking-[0.3em] text-center mt-1">
+          Detrás
+        </p>
+
+        {/* Vara completa */}
+        <div className="grid gap-2 mt-2 pt-2 border-t border-slate-100" style={columnas}>
+          {varas.map((vara) => {
+            const v = stats.porVara[vara]
+            return (
+              <div key={vara} className="text-center rounded-md bg-slate-50 py-1.5">
+                <p className="text-[9px] text-slate-400 uppercase">Vara completa</p>
+                <p className="text-sm font-bold text-morado tabular-nums leading-tight">
+                  {v.ocupadas ? v.media.toFixed(1) : '—'}
+                  {v.ocupadas > 0 && <span className="text-[10px] font-normal text-slate-400 ml-0.5">cm</span>}
+                </p>
+                <p className="text-[10px] text-slate-500 tabular-nums">
+                  {v.ocupadas > 1 ? `±${v.rango} cm · ` : ''}{v.ocupadas}/{v.plazas}
+                </p>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Un grupo (vara y sección): media grande, rango y ocupación
+function CeldaVara({ g }) {
+  const alerta = g.ocupadas > 1 && g.rango > RANGO_AVISO_CM
+  const completa = g.ocupadas === g.plazas
+
+  return (
+    <div className={`rounded-md border px-2 py-2 text-center ${
+      alerta ? 'bg-amber-50 border-amber-300' : 'bg-white border-slate-200'
+    }`}>
+      <p className="text-lg font-bold text-slate-700 tabular-nums leading-none">
+        {g.ocupadas ? g.media.toFixed(1) : '—'}
+        {g.ocupadas > 0 && <span className="text-[10px] font-normal text-slate-400 ml-0.5">cm</span>}
+      </p>
+
+      <p className="text-[11px] tabular-nums mt-1 space-x-1.5">
+        {g.ocupadas > 1 && (
+          <span className={alerta ? 'text-amber-800 font-bold' : 'text-slate-500'}>
+            ±{g.rango} cm
+          </span>
+        )}
+        <span className={completa ? 'text-slate-400' : 'text-amber-700 font-semibold'}>
+          {g.ocupadas}/{g.plazas}
+        </span>
+      </p>
+
+      {g.sinTocar > 0 && (
+        <p className="text-[10px] text-red-600 font-semibold mt-0.5">
+          {g.sinTocar} sin tocar
+        </p>
       )}
     </div>
   )

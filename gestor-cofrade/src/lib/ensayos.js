@@ -6,11 +6,24 @@
 //    fecha_iso, hora, lugar, notas,
 //    estado: 'abierto' | 'archivado',
 //    evento_id,                  <- cita del calendario que lo origino
-//    asistentes: [ { costalero_id, nombre, altura, invitado } ],
-//    config: { Izquierda:{Delante,Detras}, ... },
-//    cuadrante: [ ...turnos... ] | null,
+//
+//    encuesta:   [ persona ],    <- respondieron que SI vendrian
+//    asistencia: [ persona ],    <- los que han venido de verdad
+//    pase: { estado: 'sin_empezar' | 'en_curso' | 'cerrado', cerrado_en },
+//
+//    config, algoritmo,
+//    cuadrante: [ ...turnos... ] | null,      <- el turno de trabajo
+//    turno_encuesta: {                        <- copia fija, solo una
+//      cuadrante, config, algoritmo, guardado_en
+//    } | null,
+//
 //    creado, actualizado, archivado_en
 //  }
+//
+//  persona = { costalero_id, nombre, altura, pref_hombro }
+//
+//  Quien viene y quien no es cosa de cada ensayo: nunca se escribe
+//  en la ficha del censo.
 // =============================================================
 
 import {
@@ -18,7 +31,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore'
 import { db, COL } from './firebase'
-import { configPorDefecto } from './cuadrante'
+import { clonar, configPorDefecto, idsColocados, ocupantes } from './cuadrante'
 import { hoyISO } from './calendario'
 import { ALGORITMO_POR_DEFECTO } from './constantes'
 
@@ -49,6 +62,13 @@ export function estadoEnsayo(ensayo) {
   return est
 }
 
+// Momentos del pase de lista
+export const PASE = {
+  SIN_EMPEZAR: 'sin_empezar',
+  EN_CURSO: 'en_curso',
+  CERRADO: 'cerrado',
+}
+
 export function ensayoVacio(datos = {}) {
   return {
     fecha_iso: datos.fecha_iso || hoyISO(),
@@ -57,11 +77,20 @@ export function ensayoVacio(datos = {}) {
     notas: datos.notas || '',
     estado: 'abierto',
     evento_id: datos.evento_id || null,
-    asistentes: [],
+    encuesta: [],
+    asistencia: [],
+    pase: { estado: PASE.SIN_EMPEZAR, cerrado_en: null },
     config: configPorDefecto(),
     algoritmo: ALGORITMO_POR_DEFECTO,
     cuadrante: null,
+    turno_encuesta: null,
   }
+}
+
+// Los ensayos de antes de separar encuesta y asistencia no se
+// convierten: se ven, pero hay que borrarlos y crearlos de nuevo.
+export function esFormatoAntiguo(ensayo) {
+  return !!ensayo && !Array.isArray(ensayo.encuesta)
 }
 
 // --- Lectura ---
@@ -117,41 +146,114 @@ export async function reabrirEnsayo(id) {
 }
 
 // =============================================================
-//  LISTA DE ASISTENCIA
+//  PERSONAS DE LAS LISTAS
 // =============================================================
 
-// Convierte un costalero del censo en un asistente
-export function comoAsistente(costalero) {
+// Convierte un costalero del censo en una persona de las listas
+export function comoPersona(costalero) {
   return {
     costalero_id: costalero.id,
     nombre: costalero.nombre,
     altura: Number(costalero.altura) || 0,
     pref_hombro: costalero.pref_hombro || '',
-    invitado: false,
   }
 }
 
-export function yaAsiste(asistentes, costaleroId) {
-  return asistentes.some((a) => a.costalero_id === costaleroId)
+export const idsDe = (lista = []) => new Set(lista.map((p) => p.costalero_id))
+
+export function estaEn(lista = [], costaleroId) {
+  return lista.some((p) => p.costalero_id === costaleroId)
 }
 
-export function anadirAsistente(asistentes, nuevo) {
-  if (nuevo.costalero_id && yaAsiste(asistentes, nuevo.costalero_id)) return asistentes
-  return [...asistentes, nuevo]
+export function anadirPersona(lista = [], persona) {
+  if (estaEn(lista, persona.costalero_id)) return lista
+  return [...lista, persona]
 }
 
-export function quitarAsistente(asistentes, costaleroId) {
-  return asistentes.filter((a) => a.costalero_id !== costaleroId)
+export function quitarPersona(lista = [], costaleroId) {
+  return lista.filter((p) => p.costalero_id !== costaleroId)
 }
 
-// Ordena la lista de asistencia por nombre
-export function ordenarAsistentes(asistentes) {
-  return [...asistentes].sort((a, b) =>
+export function ordenarPorNombre(lista = []) {
+  return [...lista].sort((a, b) =>
     a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' })
   )
 }
 
-// Asistentes que todavia no estan colocados en el cuadrante
-export function sinColocar(asistentes, idsEnCuadrante) {
-  return asistentes.filter((a) => !idsEnCuadrante.has(a.costalero_id))
+export function ordenarPorAltura(lista = [], altosPrimero = true) {
+  return [...lista].sort((a, b) => {
+    const dif = (Number(a.altura) || 0) - (Number(b.altura) || 0)
+    if (dif) return altosPrimero ? -dif : dif
+    return a.nombre.localeCompare(b.nombre, 'es')
+  })
+}
+
+// =============================================================
+//  ESTADO DEL ENSAYO
+// =============================================================
+
+export function estadoPase(ensayo) {
+  return ensayo?.pase?.estado || PASE.SIN_EMPEZAR
+}
+
+export const paseEmpezado = (ensayo) => estadoPase(ensayo) !== PASE.SIN_EMPEZAR
+export const paseCerrado = (ensayo) => estadoPase(ensayo) === PASE.CERRADO
+
+// Con quien se hacen los turnos: hasta cerrar el pase, con los que
+// respondieron a la encuesta; despues, con los que han venido.
+export function disponibles(ensayo) {
+  return paseCerrado(ensayo) ? (ensayo.asistencia || []) : (ensayo.encuesta || [])
+}
+
+// Dijeron que si y no han venido (solo tiene sentido con el pase empezado)
+export function faltan(ensayo) {
+  if (!paseEmpezado(ensayo)) return []
+  const vinieron = idsDe(ensayo.asistencia)
+  return (ensayo.encuesta || []).filter((p) => !vinieron.has(p.costalero_id))
+}
+
+// Han venido sin haber dicho que venian
+export function sinAvisar(ensayo) {
+  const dijeron = idsDe(ensayo.encuesta)
+  return (ensayo.asistencia || []).filter((p) => !dijeron.has(p.costalero_id))
+}
+
+// Disponibles que todavia no estan en el cuadrante
+export function sinColocar(ensayo) {
+  const colocados = ensayo.cuadrante ? idsColocados(ensayo.cuadrante) : new Set()
+  return disponibles(ensayo).filter((p) => !colocados.has(p.costalero_id))
+}
+
+// Turnos (letras) en los que esta cada persona: id -> ['A', 'C']
+export function turnosPorPersona(cuadrante) {
+  const m = {}
+  if (!cuadrante) return m
+  ocupantes(cuadrante).forEach(({ ref, p }) => {
+    if (!p.costalero_id) return
+    const letra = cuadrante[ref.t].id
+    if (!(m[p.costalero_id] ||= []).includes(letra)) m[p.costalero_id].push(letra)
+  })
+  return m
+}
+
+// Quita del cuadrante a una persona (en todos los turnos)
+export function sacarDelCuadrante(cuadrante, costaleroId) {
+  const c = clonar(cuadrante)
+  ocupantes(c).forEach(({ ref, p }) => {
+    if (p.costalero_id === costaleroId) c[ref.t].varas[ref.vara][ref.seccion][ref.i] = null
+  })
+  return c
+}
+
+// =============================================================
+//  TURNO DE LA ENCUESTA (copia fija, solo una)
+// =============================================================
+
+export function copiaTurnoEncuesta(ensayo) {
+  return {
+    cuadrante: clonar(ensayo.cuadrante),
+    config: ensayo.config || configPorDefecto(),
+    algoritmo: ensayo.algoritmo || ALGORITMO_POR_DEFECTO,
+    guardado_en: new Date().toISOString(),
+  }
 }

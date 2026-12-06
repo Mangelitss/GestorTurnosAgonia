@@ -1,21 +1,41 @@
 // =============================================================
 //  LO QUE LE INTERESA AL COSTALERO
 //
-//  Tramo a tramo: cuando carga, con que turno y que pieza, y
-//  cuando descansa con que cometido. Debajo, su sitio exacto en
-//  la vara y el cuadrante entero de su turno.
+//  Arriba manda el puesto: la pieza y el turno en grande, el sitio
+//  exacto en la vara y la primera carga. Luego el boton del
+//  recorrido en 3D y el tramo a tramo: cuando carga, con que turno
+//  y que pieza, y cuando descansa con que cometido. Al final,
+//  entero, cada turno en el que va.
 // =============================================================
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import {
   ordenProcesional, cargaPorCostalero, describirPosicion,
 } from '@nucleo/conflictos'
 import { PIEZAS } from '@nucleo/constantes'
+import { colorTurno } from '@nucleo/mapa'
 import CuadranteTurno from './CuadranteTurno'
+import Leyenda from './Leyenda'
 import { Revelar, Rotulo } from './ui'
 
-export default function FichaCostalero({ procesion, persona, marcas = {}, onCambiar }) {
-  const [verCuadrante, setVerCuadrante] = useState(false)
+// La Cruz Guia va en plata en todo el portal
+const PLATA = '#b3b9c3'
+
+export default function FichaCostalero({
+  procesion, persona, marcas = {}, onCambiar, saltarATramos = false, onSaltado, onVer3D,
+}) {
+  const tramoATramo = useRef(null)
+
+  // Recien buscado: se baja solo hasta el tramo a tramo
+  useEffect(() => {
+    if (!saltarATramos) return undefined
+    const id = setTimeout(() => {
+      const el = tramoATramo.current
+      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 12, behavior: 'smooth' })
+      onSaltado?.()
+    }, 350)
+    return () => clearTimeout(id)
+  }, [saltarATramos, onSaltado])
 
   const { orden, puestos, primera, nota } = useMemo(() => {
     const orden = ordenProcesional(procesion, persona.id)
@@ -31,6 +51,10 @@ export default function FichaCostalero({ procesion, persona, marcas = {}, onCamb
       vistos.add(clave)
       puestos.push({ pieza: c.pieza, turno: c.turno, ref: c.ref, tramos: [] })
     })
+    // Primero el trono y luego la cruz, cada uno por orden de turno
+    puestos.sort((a, b) => (a.pieza === b.pieza
+      ? String(a.turno).localeCompare(String(b.turno), 'es', { numeric: true })
+      : a.pieza === 'trono' ? -1 : 1))
 
     // En que tramos va cada puesto (numerados desde 1)
     orden.forEach((o) => {
@@ -43,8 +67,8 @@ export default function FichaCostalero({ procesion, persona, marcas = {}, onCamb
 
     return {
       orden,
-      primera: orden.find((o) => o.carga) || null,
       puestos,
+      primera: orden.find((o) => o.carga) || null,
       nota: procesion.notas_costalero?.[persona.id] || '',
     }
   }, [procesion, persona.id])
@@ -65,35 +89,29 @@ export default function FichaCostalero({ procesion, persona, marcas = {}, onCamb
 
         {puestos.length === 0 ? (
           <p className="mt-3 font-titulo text-[22px] font-semibold leading-tight text-oro-pale">
-            No cargas en esta procesión
+            No apareces en ningún turno
           </p>
         ) : (
-          <div className="mt-2 divide-y divide-oro/20">
-            {puestos.map((p, i) => (
-              <div key={i} className="py-3 first:pt-1 last:pb-1">
-                <p className={`font-titulo text-[clamp(24px,8vw,30px)] font-semibold leading-none ${
-                  p.pieza === 'cruz' ? 'text-plata-100' : 'text-oro-pale'
-                }`}>
-                  {PIEZAS[p.pieza].nombre} · Turno {p.turno}
-                </p>
-                <p className="mt-2 text-[16px] font-semibold leading-snug text-crema first-letter:uppercase">
-                  {describirPosicion(p.ref).replace(/, /g, ' · ')}
-                </p>
-                {p.tramos.length > 1 && (
-                  <p className="mt-0.5 text-[15px] leading-snug text-crema-suave">
-                    Cargas en los tramos {enumerar(p.tramos)}
-                  </p>
-                )}
-              </div>
-            ))}
+          <div className="mt-3 space-y-2.5">
+            {puestos.map((p, i) => <MiTurno key={i} puesto={p} />)}
           </div>
         )}
 
         {primera && (
-          <p className="mt-3 border-t border-oro/20 pt-3 text-[16px] leading-snug text-crema">
+          <p className="mt-4 text-[16px] leading-snug text-crema">
             <span className="font-semibold text-oro-light">Primera carga:</span>{' '}
             tramo {primera.indice + 1}, {primera.recorrido || primera.tramo.nombre}
           </p>
+        )}
+
+        {onVer3D && (
+          <button onClick={onVer3D} className="btn-linea mt-4 flex w-full items-center justify-center gap-2.5">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
+                 strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 2.5 3.5 7v10L12 21.5 20.5 17V7L12 2.5ZM3.5 7 12 11.5 20.5 7M12 11.5v10" />
+            </svg>
+            Ver el recorrido en 3D
+          </button>
         )}
 
         {nota && (
@@ -105,7 +123,7 @@ export default function FichaCostalero({ procesion, persona, marcas = {}, onCamb
       </div>
 
       {/* ---- Tramo a tramo ---- */}
-      <div>
+      <div ref={tramoATramo} className="scroll-mt-3">
         <Rotulo>Tramo a tramo</Rotulo>
         <ol className="relative">
           <span
@@ -118,38 +136,55 @@ export default function FichaCostalero({ procesion, persona, marcas = {}, onCamb
         </ol>
       </div>
 
-      {/* ---- Su turno al completo ---- */}
+      {/* ---- Sus turnos al completo (todos en los que sale) ---- */}
       {puestos.length > 0 && (
         <div>
-          <Rotulo>Con quién vas</Rotulo>
-
-          {!verCuadrante ? (
-            <button onClick={() => setVerCuadrante(true)} className="btn-linea w-full">
-              Ver {puestos.length > 1 ? 'mis turnos' : 'mi turno'}
-            </button>
-          ) : (
-            <div className="space-y-5">
-              {puestos.map((p, i) => {
-                const cuadrante = p.pieza === 'cruz'
-                  ? procesion.cuadrante_cruz
-                  : procesion.cuadrante_trono
-                const turno = (cuadrante || []).find((t) => t.id === p.turno)
-                return (
-                  <CuadranteTurno
-                    key={i}
-                    turno={turno}
-                    pieza={p.pieza}
-                    resaltarId={persona.id}
-                    marcas={marcas}
-                  />
-                )
-              })}
-              <button onClick={() => setVerCuadrante(false)} className="btn-linea w-full">
-                Ocultar
-              </button>
-            </div>
-          )}
+          <Rotulo>{puestos.length > 1 ? 'Tus turnos completos' : 'Tu turno completo'}</Rotulo>
+          <div className="space-y-5">
+            <Leyenda pub={procesion} conYo />
+            {puestos.map((p, i) => {
+              const cuadrante = p.pieza === 'cruz'
+                ? procesion.cuadrante_cruz
+                : procesion.cuadrante_trono
+              const turno = (cuadrante || []).find((t) => t.id === p.turno)
+              return (
+                <CuadranteTurno
+                  key={i}
+                  turno={turno}
+                  pieza={p.pieza}
+                  resaltarId={persona.id}
+                  marcas={marcas}
+                />
+              )
+            })}
+          </div>
         </div>
+      )}
+    </div>
+  )
+}
+
+// Un turno tuyo, en grande. El borde y el tinte llevan el color del
+// turno, el mismo que en el mapa y en el 3D; la cruz, en plata.
+function MiTurno({ puesto }) {
+  const cruz = puesto.pieza === 'cruz'
+  const color = cruz ? PLATA : colorTurno(puesto.turno)
+  return (
+    <div
+      className="rounded-[3px] border px-3.5 py-3"
+      style={{ borderColor: `${color}aa`, background: `linear-gradient(160deg, ${color}33, ${color}0d 70%)` }}
+    >
+      <p className="font-titulo text-[clamp(24px,8vw,30px)] font-semibold leading-none text-crema
+                    [text-shadow:0_2px_10px_rgba(0,0,0,0.5)]">
+        {cruz ? 'Cruz Guía' : PIEZAS.trono.nombre} · Turno {puesto.turno}
+      </p>
+      <p className="mt-2 text-[16px] font-semibold leading-snug text-crema first-letter:uppercase">
+        {describirPosicion(puesto.ref).replace(/, /g, ' · ')}
+      </p>
+      {puesto.tramos.length > 0 && (
+        <p className="mt-0.5 text-[15px] leading-snug text-crema-suave">
+          {puesto.tramos.length > 1 ? 'Cargas en los tramos' : 'Cargas en el tramo'} {enumerar(puesto.tramos)}
+        </p>
       )}
     </div>
   )
@@ -191,7 +226,7 @@ function Paso({ paso, numero }) {
 
       <p className={`mt-1 text-[14px] font-semibold leading-snug ${
         carga
-          ? pieza === 'cruz' ? 'text-plata-300' : 'text-oro-pale'
+          ? pieza === 'cruz' ? 'text-plata-200' : 'text-oro-pale'
           : 'text-oro-apagado'
       }`}>
         {carga

@@ -8,7 +8,15 @@ export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
-      // Colores: tailwind.preset.js (comunes con el portal)
+      // Colores comunes con el portal: tailwind.preset.js
+      colors: {
+        // Rojo de la cruz del escudo de la Mayordomia (pase de lista)
+        rojo: {
+          DEFAULT: '#A10709',
+          light: '#C8292B',
+          dark: '#6E0506',
+        },
+      },
       fontFamily: {
         serif: ['Georgia', 'Cambria', 'serif'],
         sans: ['Segoe UI', 'system-ui', 'sans-serif'],

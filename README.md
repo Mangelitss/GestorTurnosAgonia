@@ -43,7 +43,7 @@ explicadas paso a paso en [`gestor-cofrade/CONFIGURACION.md`](gestor-cofrade/CON
 |---|---|
 | **Censo** | Alta y edición de costaleros, campos personalizados, importación del `datos.json` antiguo |
 | **Procesiones** | Tramos del recorrido, cuadrantes de trono y cruz, detección de conflictos |
-| **Ensayos** | Lista de asistencia, generación de turnos, archivado y reapertura |
+| **Ensayos** | Encuesta (quién dijo que sí) y asistencia real (pase de lista), turno de la encuesta guardado, propuesta de cambios al cerrar el pase, PDF |
 | **Calendario** | Convocatorias mensuales, unidas a los ensayos |
 | **Cuadrilleros** | Licencias, roles y permisos |
 
@@ -85,8 +85,10 @@ entre los de su misma altura exacta. Si no lo consigue, queda marcado en rojo.
 
 El trono pesa **1200 kg**, repartidos a partes iguales entre las tres varas. La
 vara flexiona unos **9 cm**, así que quien esté por debajo de esa diferencia
-respecto al más alto de su vara no llega a tocarla. El mapa de calor lo muestra
-en pantalla.
+respecto al más alto de su vara no llega a tocarla. Dentro de ese margen el
+contacto cae como una gaussiana (σ = 5 cm): uno o dos centímetros entre los más
+altos apenas cambian la carga, y cuanto más bajo se está, más rápido se deja de
+cargar. El mapa de calor lo muestra en pantalla.
 
 ### Protección del trabajo
 
@@ -100,7 +102,7 @@ los cambios en vivo. El bloqueo caduca solo a los 3 minutos.
 
 En `web-costaleros/` vive la web pública: el costalero busca su nombre y ve su
 orden procesional tramo a tramo, su puesto en la vara, el cuadrante completo, el
-recorrido con la normativa y los próximos ensayos. No pide cuenta ninguna.
+recorrido con la normativa. Los ensayos no se publican. No pide cuenta ninguna.
 
 Es una aplicación aparte, pero **no duplica los algoritmos**: lee los módulos de
 cálculo del panel a través del alias `@nucleo`. Los detalles están en
