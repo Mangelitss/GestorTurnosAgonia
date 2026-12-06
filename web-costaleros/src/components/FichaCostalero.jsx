@@ -8,7 +8,7 @@
 
 import { useMemo, useState } from 'react'
 import {
-  ordenProcesional, resumenOrden, cargaPorCostalero, describirPosicion,
+  ordenProcesional, cargaPorCostalero, describirPosicion,
 } from '@nucleo/conflictos'
 import { PIEZAS } from '@nucleo/constantes'
 import CuadranteTurno from './CuadranteTurno'
@@ -17,7 +17,7 @@ import { Revelar, Rotulo } from './ui'
 export default function FichaCostalero({ procesion, persona, marcas = {}, onCambiar }) {
   const [verCuadrante, setVerCuadrante] = useState(false)
 
-  const { orden, resumen, puestos, nota } = useMemo(() => {
+  const { orden, puestos, primera, nota } = useMemo(() => {
     const orden = ordenProcesional(procesion, persona.id)
     const cargas = cargaPorCostalero(procesion)[persona.id] || []
 
@@ -29,12 +29,21 @@ export default function FichaCostalero({ procesion, persona, marcas = {}, onCamb
       const clave = `${c.pieza}-${c.turno}`
       if (vistos.has(clave)) return
       vistos.add(clave)
-      puestos.push({ pieza: c.pieza, turno: c.turno, ref: c.ref })
+      puestos.push({ pieza: c.pieza, turno: c.turno, ref: c.ref, tramos: [] })
+    })
+
+    // En que tramos va cada puesto (numerados desde 1)
+    orden.forEach((o) => {
+      if (!o.carga) return
+      o.partes.forEach((pt) => {
+        const p = puestos.find((x) => x.pieza === pt.pieza && x.turno === pt.turno)
+        if (p) p.tramos.push(o.indice + 1)
+      })
     })
 
     return {
       orden,
-      resumen: resumenOrden(orden),
+      primera: orden.find((o) => o.carga) || null,
       puestos,
       nota: procesion.notas_costalero?.[persona.id] || '',
     }
@@ -43,43 +52,52 @@ export default function FichaCostalero({ procesion, persona, marcas = {}, onCamb
   return (
     <div className="animate-aparecer space-y-7">
 
-      {/* ---- Quien es y que le toca ---- */}
+      {/* ---- Quien es y que le toca: el puesto manda ---- */}
       <div className="cartela p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="etiqueta mb-1">Tu orden procesional</p>
-            <h2 className="font-titulo text-[21px] font-semibold leading-tight text-oro-pale">
-              {persona.nombre}
-            </h2>
-          </div>
-          <button onClick={onCambiar} className="btn-discreto shrink-0">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="min-w-0 font-texto text-[17px] italic leading-snug text-oro-suave">
+            {persona.nombre}
+          </h2>
+          <button onClick={onCambiar} className="btn-discreto -mr-2 shrink-0 px-2">
             No soy yo
           </button>
         </div>
 
-        <div className="mt-4 grid grid-cols-3 divide-x divide-oro/20 border-y border-oro/20 py-3 text-center">
-          <Dato valor={resumen.cargando} texto="cargando" />
-          <Dato valor={resumen.descansando} texto="descanso" />
-          <Dato valor={resumen.total} texto="tramos" />
-        </div>
-
-        {puestos.length > 0 && (
-          <div className="mt-1 divide-y divide-oro/15">
+        {puestos.length === 0 ? (
+          <p className="mt-3 font-titulo text-[22px] font-semibold leading-tight text-oro-pale">
+            No cargas en esta procesión
+          </p>
+        ) : (
+          <div className="mt-2 divide-y divide-oro/20">
             {puestos.map((p, i) => (
-              <div key={i} className="py-2.5">
-                <p className={`font-titulo text-[13px] font-semibold ${
-                  p.pieza === 'cruz' ? 'text-sky-200' : 'text-oro-light'
+              <div key={i} className="py-3 first:pt-1 last:pb-1">
+                <p className={`font-titulo text-[clamp(24px,8vw,30px)] font-semibold leading-none ${
+                  p.pieza === 'cruz' ? 'text-plata-100' : 'text-oro-pale'
                 }`}>
                   {PIEZAS[p.pieza].nombre} · Turno {p.turno}
                 </p>
-                <p className="prosa">{describirPosicion(p.ref)}</p>
+                <p className="mt-2 text-[16px] font-semibold leading-snug text-crema first-letter:uppercase">
+                  {describirPosicion(p.ref).replace(/, /g, ' · ')}
+                </p>
+                {p.tramos.length > 1 && (
+                  <p className="mt-0.5 text-[15px] leading-snug text-crema-suave">
+                    Cargas en los tramos {enumerar(p.tramos)}
+                  </p>
+                )}
               </div>
             ))}
           </div>
         )}
 
+        {primera && (
+          <p className="mt-3 border-t border-oro/20 pt-3 text-[16px] leading-snug text-crema">
+            <span className="font-semibold text-oro-light">Primera carga:</span>{' '}
+            tramo {primera.indice + 1}, {primera.recorrido || primera.tramo.nombre}
+          </p>
+        )}
+
         {nota && (
-          <div className="mt-3 border-l-2 border-oro pl-3.5">
+          <div className="mt-4 rounded-sm border border-oro/40 bg-oro/[0.08] px-3.5 py-3">
             <p className="etiqueta mb-1">Nota del cuadrillero</p>
             <p className="prosa whitespace-pre-wrap text-crema">{nota}</p>
           </div>
@@ -137,13 +155,10 @@ export default function FichaCostalero({ procesion, persona, marcas = {}, onCamb
   )
 }
 
-function Dato({ valor, texto }) {
-  return (
-    <div className="px-1">
-      <p className="font-titulo text-[24px] font-semibold leading-none text-oro-pale">{valor}</p>
-      <p className="etiqueta mt-1.5 !text-[9.5px]">{texto}</p>
-    </div>
-  )
+// [1, 4, 7] -> "1, 4 y 7"
+function enumerar(lista) {
+  if (lista.length < 2) return String(lista[0] ?? '')
+  return `${lista.slice(0, -1).join(', ')} y ${lista[lista.length - 1]}`
 }
 
 // Un tramo del recorrido visto desde este costalero
@@ -155,29 +170,29 @@ function Paso({ paso, numero }) {
     <Revelar as="li" className="relative pb-5 pl-10 last:pb-0">
       <span
         className={`absolute left-0 top-0 flex h-[27px] w-[27px] items-center justify-center rounded-full
-                    border font-titulo text-[11.5px] font-semibold ${
+                    border font-sans text-xs font-semibold ${
                       carga
                         ? pieza === 'cruz'
-                          ? 'border-sky-300 bg-sky-500 text-white'
+                          ? 'border-plata-300 bg-plata-500 text-white'
                           : 'border-oro-pale bg-oro text-morado-black'
-                        : 'border-oro/30 bg-morado-black text-oro-light/60'
+                        : 'border-oro/30 bg-morado-black text-oro-apagado'
                     }`}
       >
         {numero}
       </span>
 
-      <p className={`pt-0.5 text-[15px] font-bold leading-snug ${carga ? 'text-crema' : 'text-crema/65'}`}>
+      <p className={`pt-0.5 text-[15px] font-bold leading-snug ${carga ? 'text-crema' : 'text-crema-suave'}`}>
         {paso.tramo.nombre}
       </p>
 
       {paso.recorrido && (
-        <p className="mt-0.5 font-texto text-[16px] italic leading-snug text-oro-light/65">{paso.recorrido}</p>
+        <p className="mt-0.5 font-texto text-[16px] italic leading-snug text-oro-suave">{paso.recorrido}</p>
       )}
 
       <p className={`mt-1 text-[14px] font-semibold leading-snug ${
         carga
-          ? pieza === 'cruz' ? 'text-sky-300' : 'text-oro-pale'
-          : 'text-oro-light/60'
+          ? pieza === 'cruz' ? 'text-plata-300' : 'text-oro-pale'
+          : 'text-oro-apagado'
       }`}>
         {carga
           ? paso.partes.map((p) => `Cargas — Turno ${p.turno} (${PIEZAS[p.pieza].nombre})`).join(' + ')
@@ -185,7 +200,7 @@ function Paso({ paso, numero }) {
       </p>
 
       {paso.tramo.texto && (
-        <p className="prosa mt-2 whitespace-pre-wrap text-[16px] text-crema/75">
+        <p className="prosa mt-2 whitespace-pre-wrap text-[16px] text-crema-suave">
           {paso.tramo.texto}
         </p>
       )}

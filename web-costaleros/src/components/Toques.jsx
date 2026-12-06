@@ -47,14 +47,15 @@ const TOQUES = [
   },
 ]
 
-export default function Toques() {
+export default function Toques({ enApartado = false }) {
+  // Dentro de una publicacion ya va en su seccion: sin doble margen
   return (
-    <div className="seccion animate-aparecer space-y-5">
+    <div className={`${enApartado ? '' : 'seccion'} animate-aparecer space-y-5`}>
       <div className="text-center">
         <h2 className="font-titulo text-[24px] font-semibold uppercase tracking-[0.18em] text-oro-pale">
           Toques
         </h2>
-        <p className="mt-1 font-texto text-[17px] italic text-oro-light/80">del llamador</p>
+        <p className="mt-1 font-texto text-[17px] italic text-oro-suave">del llamador</p>
       </div>
 
       <Rotulo>Lo que indica cada toque</Rotulo>

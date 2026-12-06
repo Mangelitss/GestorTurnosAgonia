@@ -31,10 +31,10 @@ export default function InfoPublicacion({ pub }) {
           {avisos.map((a, i) => (
             <li
               key={i}
-              className="animate-subir rounded-sm border-l-2 border-oro bg-oro/[0.11] px-3.5 py-2.5"
+              className="animate-subir rounded-sm border border-oro/50 bg-oro/[0.11] px-3.5 py-2.5"
               style={{ animationDelay: `${i * 120}ms` }}
             >
-              <p className="etiqueta mb-0.5 text-oro-pale/90">Aviso</p>
+              <p className="etiqueta mb-0.5 text-oro-pale">Aviso</p>
               <p className="prosa whitespace-pre-wrap text-crema">{a}</p>
             </li>
           ))}
@@ -59,7 +59,7 @@ export default function InfoPublicacion({ pub }) {
             </div>
           )}
           {lugar && (
-            <p className={`px-3 pb-3 text-center font-texto text-[16px] italic leading-snug text-crema/85
+            <p className={`px-3 pb-3 text-center font-texto text-[16px] italic leading-snug text-crema
                            ${horas.length ? 'pt-2 border-t border-oro/20 mx-2' : 'pt-3'}`}>
               {lugar}
             </p>
@@ -75,7 +75,7 @@ export function TenerEnCuenta({ texto }) {
   return (
     <div>
       <Rotulo>A tener en cuenta</Rotulo>
-      <p className="prosa whitespace-pre-wrap border-l-2 border-oro/60 pl-4">
+      <p className="prosa whitespace-pre-wrap rounded-sm border border-oro/25 bg-morado-black/50 px-4 py-3">
         {texto}
       </p>
     </div>

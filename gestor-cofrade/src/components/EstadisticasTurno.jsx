@@ -16,8 +16,8 @@ export function ResumenVara({ stats, vara, seccion }) {
   const alerta = g.rango > RANGO_AVISO_CM
 
   return (
-    <div className={`text-[10px] text-center px-1 py-1 rounded mt-1 ${
-      alerta ? 'bg-amber-50 text-amber-800' : 'text-slate-400'
+    <div className={`text-xs text-center px-1 py-1 rounded mt-1 ${
+      alerta ? 'bg-amber-50 text-amber-800' : 'text-slate-500'
     }`}>
       {g.ocupadas > 0 ? (
         <>
@@ -67,10 +67,10 @@ export default function EstadisticasTurno({ stats, turno }) {
         )}
 
         <span className="flex-1" />
-        <span className="text-xs text-slate-400">
+        <span className="text-xs text-slate-500">
           {stats.mediaGeneral.toFixed(0)} cm · {stats.pesoTotal} kg
         </span>
-        <span className="text-slate-400 text-xs"><Icono i={abierto ? 'tabler:chevron-down' : 'tabler:chevron-right'} /></span>
+        <span className="text-slate-500 text-xs"><Icono i={abierto ? 'tabler:chevron-down' : 'tabler:chevron-right'} /></span>
       </button>
 
       {abierto && (
@@ -85,7 +85,7 @@ export default function EstadisticasTurno({ stats, turno }) {
                   <span>{a.texto}</span>
                 </p>
               ))}
-              <p className="text-[10px] text-amber-700/70 pt-1">
+              <p className="text-xs text-amber-700/70 pt-1">
                 La vara flexiona unos {FLEXION_VARA_CM} cm: por encima de esa
                 diferencia, el más bajo deja de tocarla.
               </p>
@@ -114,7 +114,7 @@ export default function EstadisticasTurno({ stats, turno }) {
                       return (
                         <tr key={`${vara}-${sec}`} className={alerta ? 'bg-amber-50' : ''}>
                           <td className="py-1.5 text-slate-700">
-                            {vara} <span className="text-slate-400">
+                            {vara} <span className="text-slate-500">
                               {sec === 'Detras' ? 'detrás' : 'delante'}
                             </span>
                           </td>
@@ -168,14 +168,14 @@ export default function EstadisticasTurno({ stats, turno }) {
                 const m = stats.porMitad[sec]
                 return (
                   <div key={sec} className="bg-white rounded-lg border border-slate-200 p-3">
-                    <p className="text-[10px] font-bold text-oro-dark uppercase tracking-wide mb-1.5">
+                    <p className="text-xs font-bold text-oro-texto uppercase tracking-wide mb-1.5">
                       {sec === 'Detras' ? 'Detrás' : 'Delante'}
                     </p>
                     <p className="text-xl font-bold text-morado tabular-nums leading-none">
                       {m.ocupadas ? `${m.media.toFixed(1)}` : '—'}
-                      <span className="text-xs font-normal text-slate-400 ml-1">cm</span>
+                      <span className="text-xs font-normal text-slate-500 ml-1">cm</span>
                     </p>
-                    <p className="text-[11px] text-slate-500 mt-1.5">
+                    <p className="text-xs text-slate-500 mt-1.5">
                       {m.ocupadas ? `${m.min}–${m.max} cm · ${m.peso.toFixed(0)} kg` : 'Sin costaleros'}
                     </p>
                   </div>
@@ -184,7 +184,7 @@ export default function EstadisticasTurno({ stats, turno }) {
             </div>
 
             {stats.porMitad.Delante.ocupadas > 0 && stats.porMitad.Detras.ocupadas > 0 && (
-              <p className="text-[11px] text-slate-500 mt-2 text-center">
+              <p className="text-xs text-slate-500 mt-2 text-center">
                 Diferencia entre mitades:{' '}
                 <b className="text-slate-700">
                   {Math.abs(stats.porMitad.Delante.media - stats.porMitad.Detras.media).toFixed(1)} cm
@@ -241,13 +241,13 @@ function EquilibrioVaras({ stats }) {
       <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
         {/* Cabecera */}
         <div className="grid grid-cols-[1fr_auto_1fr] bg-slate-50 border-b border-slate-200">
-          <p className="text-[10px] font-bold text-morado uppercase tracking-wide text-center py-1.5">
+          <p className="text-xs font-bold text-morado uppercase tracking-wide text-center py-1.5">
             Izquierda
           </p>
-          <p className="text-[10px] text-slate-400 uppercase tracking-wide text-center py-1.5 px-4">
+          <p className="text-xs text-slate-500 uppercase tracking-wide text-center py-1.5 px-4">
             Diferencia
           </p>
-          <p className="text-[10px] font-bold text-morado uppercase tracking-wide text-center py-1.5">
+          <p className="text-xs font-bold text-morado uppercase tracking-wide text-center py-1.5">
             Derecha
           </p>
         </div>
@@ -262,24 +262,24 @@ function EquilibrioVaras({ stats }) {
               className="grid grid-cols-[1fr_auto_1fr] items-center border-b border-slate-100"
             >
               <div className="text-center py-2">
-                <p className="text-[9px] text-slate-400 uppercase">{f.etiqueta}</p>
+                <p className="text-xs text-slate-500 uppercase">{f.etiqueta}</p>
                 <p className="text-base font-bold text-slate-700 tabular-nums leading-tight">
                   {f.hayI ? `${f.i.toFixed(1)}` : '—'}
-                  {f.hayI && <span className="text-[10px] font-normal text-slate-400 ml-0.5">cm</span>}
+                  {f.hayI && <span className="text-xs font-normal text-slate-500 ml-0.5">cm</span>}
                 </p>
               </div>
 
               <div className="text-center px-4">
-                <p className={`text-xs font-bold tabular-nums ${hay ? colorDif(dif) : 'text-slate-300'}`}>
+                <p className={`text-xs font-bold tabular-nums ${hay ? colorDif(dif) : 'text-slate-500'}`}>
                   {hay ? `${dif.toFixed(1)} cm` : '—'}
                 </p>
               </div>
 
               <div className="text-center py-2">
-                <p className="text-[9px] text-slate-400 uppercase">{f.etiqueta}</p>
+                <p className="text-xs text-slate-500 uppercase">{f.etiqueta}</p>
                 <p className="text-base font-bold text-slate-700 tabular-nums leading-tight">
                   {f.hayD ? `${f.d.toFixed(1)}` : '—'}
-                  {f.hayD && <span className="text-[10px] font-normal text-slate-400 ml-0.5">cm</span>}
+                  {f.hayD && <span className="text-xs font-normal text-slate-500 ml-0.5">cm</span>}
                 </p>
               </div>
             </div>
@@ -289,10 +289,10 @@ function EquilibrioVaras({ stats }) {
         {/* Media de la vara completa */}
         <div className="grid grid-cols-[1fr_auto_1fr] items-center bg-slate-50">
           <div className="text-center py-2">
-            <p className="text-[9px] text-slate-400 uppercase">Media de la vara</p>
+            <p className="text-xs text-slate-500 uppercase">Media de la vara</p>
             <p className="text-lg font-bold text-morado tabular-nums leading-tight">
               {totalI > 0 ? totalI.toFixed(1) : '—'}
-              {totalI > 0 && <span className="text-[10px] font-normal text-slate-400 ml-0.5">cm</span>}
+              {totalI > 0 && <span className="text-xs font-normal text-slate-500 ml-0.5">cm</span>}
             </p>
           </div>
 
@@ -303,17 +303,17 @@ function EquilibrioVaras({ stats }) {
           </div>
 
           <div className="text-center py-2">
-            <p className="text-[9px] text-slate-400 uppercase">Media de la vara</p>
+            <p className="text-xs text-slate-500 uppercase">Media de la vara</p>
             <p className="text-lg font-bold text-morado tabular-nums leading-tight">
               {totalD > 0 ? totalD.toFixed(1) : '—'}
-              {totalD > 0 && <span className="text-[10px] font-normal text-slate-400 ml-0.5">cm</span>}
+              {totalD > 0 && <span className="text-xs font-normal text-slate-500 ml-0.5">cm</span>}
             </p>
           </div>
         </div>
       </div>
 
       {difTotal >= 3 && (
-        <p className="text-[11px] text-amber-700 mt-1.5 text-center">
+        <p className="text-xs text-amber-700 mt-1.5 text-center">
           <Icono i="tabler:alert-triangle" /> Las dos varas se llevan {difTotal.toFixed(1)} cm: el trono puede escorarse hacia{' '}
           {totalI > totalD ? 'la izquierda' : 'la derecha'}.
         </p>
@@ -329,8 +329,8 @@ export function LeyendaCalor({ stats }) {
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center gap-2 flex-wrap text-[11px]">
-        <span className="text-slate-400 font-semibold uppercase tracking-wide">
+      <div className="flex items-center gap-2 flex-wrap text-xs">
+        <span className="text-slate-500 font-semibold uppercase tracking-wide">
           Peso que carga:
         </span>
         <div className="flex rounded overflow-hidden border border-slate-200">
@@ -346,7 +346,7 @@ export function LeyendaCalor({ stats }) {
         </div>
       </div>
 
-      <p className="text-[11px] text-slate-500">
+      <p className="text-xs text-slate-500">
         Mientras el mapa esté encendido, los colores de conflicto y de repetidor
         quedan ocultos para que solo se lea el peso. Al apagarlo vuelven.
       </p>

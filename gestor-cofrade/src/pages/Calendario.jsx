@@ -19,6 +19,7 @@ import { P } from '../lib/roles'
 import { useAuth } from '../context/AuthContext'
 import { Page, PageHeader, Cargando, Modal, Alerta, Toast, Segmentado } from '../components/ui'
 import Icono from '../components/Icono'
+import { cuenta } from '../lib/plural'
 
 export default function Calendario() {
   const { puede } = useAuth()
@@ -180,7 +181,7 @@ export default function Calendario() {
       <PageHeader
         titulo="Calendario"
         icono="tabler:calendar"
-        subtitulo={`${eventosDelMes.length} convocatoria(s) en ${MESES[mes]}`}
+        subtitulo={`${cuenta(eventosDelMes.length, 'convocatoria', 'convocatorias')} en ${MESES[mes]}`}
       >
         {puedeEditar && (
           <button onClick={() => setModalOpciones(true)} className="btn-ghost text-xs">
@@ -210,17 +211,17 @@ export default function Calendario() {
       </PageHeader>
 
       {/* --- Navegador de mes --- */}
-      <div className="card p-4 mb-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="card p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
           <button onClick={() => irMes(-1)} className="btn-ghost px-3" title="Mes anterior" aria-label="Mes anterior"><Icono i="tabler:chevron-left" /></button>
-          <h2 className="font-serif text-xl font-bold text-morado min-w-[210px] text-center">
+          <h2 className="font-serif text-xl font-bold text-morado min-w-0 flex-1 text-center sm:min-w-[210px] sm:flex-none">
             {MESES[mes]} {anio}
           </h2>
           <button onClick={() => irMes(1)} className="btn-ghost px-3" title="Mes siguiente" aria-label="Mes siguiente"><Icono i="tabler:chevron-right" /></button>
           <button onClick={irHoy} className="btn-ghost text-xs ml-2">Hoy</button>
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-slate-500">
+        <div className="hidden flex-wrap items-center gap-3 text-xs text-slate-600 sm:flex">
           {opciones.tipos.slice(0, 4).map((t) => (
             <span key={t} className="flex items-center gap-1.5">
               <span className={`w-2.5 h-2.5 rounded-full ${estiloTipo(t).punto}`} />
@@ -234,7 +235,18 @@ export default function Calendario() {
       {cargando ? (
         <Cargando texto="Cargando convocatorias…" />
       ) : (
-        <div className="card overflow-hidden">
+        <>
+        {/* Movil: agenda del mes, dia a dia. Siete columnas no caben. */}
+        <Agenda
+          key={`a-${anio}-${mes}`}
+          eventos={eventosDelMes}
+          mes={MESES[mes]}
+          puedeEditar={puedeEditar}
+          onDia={setDiaDetalle}
+          onNuevo={() => abrirNuevo(hoyISO())}
+        />
+
+        <div className="card hidden overflow-hidden sm:block">
           {/* Cabecera de dias */}
           <div className="grid grid-cols-7 bg-morado">
             {DIAS_SEMANA.map((d) => (
@@ -260,12 +272,12 @@ export default function Calendario() {
                     <span
                       className={`text-xs font-bold w-6 h-6 flex items-center justify-center rounded-full
                                   ${c.esHoy ? 'bg-morado text-white'
-                                    : c.delMes ? 'text-slate-700' : 'text-slate-300'}`}
+                                    : c.delMes ? 'text-slate-700' : 'text-slate-500'}`}
                     >
                       {c.dia}
                     </span>
                     {evs.length > 2 && (
-                      <span className="text-[10px] text-slate-400">{evs.length}</span>
+                      <span className="text-xs text-slate-500">{evs.length}</span>
                     )}
                   </div>
 
@@ -276,7 +288,7 @@ export default function Calendario() {
                         return (
                           <div
                             key={e.id}
-                            className={`text-[10px] leading-tight px-1.5 py-1 rounded border ${est.chip} truncate`}
+                            className={`text-xs leading-tight px-1.5 py-1 rounded border ${est.chip} truncate`}
                             title={`${e.hora} · ${e.tipo} · ${e.lugar}${e.ensayo_id ? ' · con ensayo' : ''}`}
                           >
                             <b>{e.hora}</b> {e.tipo}
@@ -285,7 +297,7 @@ export default function Calendario() {
                         )
                       })}
                       {evs.length > 2 && (
-                        <div className="text-[10px] text-slate-400 px-1.5">
+                        <div className="text-xs text-slate-500 px-1.5">
                           +{evs.length - 2} más…
                         </div>
                       )}
@@ -296,6 +308,7 @@ export default function Calendario() {
             })}
           </div>
         </div>
+        </>
       )}
 
       {/* --- Modales --- */}
@@ -339,6 +352,66 @@ export default function Calendario() {
 // =============================================================
 //  DETALLE DE UN DIA
 // =============================================================
+
+// =============================================================
+//  AGENDA (solo movil): las convocatorias del mes en lista
+// =============================================================
+function Agenda({ eventos, mes, puedeEditar, onDia, onNuevo }) {
+  const hoy = hoyISO()
+  const dias = Object.entries(agruparPorFecha(eventos)).sort(([a], [b]) => a.localeCompare(b))
+
+  if (dias.length === 0) {
+    return (
+      <div className="card animate-aparecer p-6 text-center sm:hidden">
+        <p className="text-sm text-slate-600">No hay convocatorias en {mes}.</p>
+        {puedeEditar && (
+          <button onClick={onNuevo} className="btn-ghost mt-3 text-xs">
+            <Icono i="tabler:plus" /> Añadir una
+          </button>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <ol className="card animate-aparecer divide-y divide-slate-100 overflow-hidden sm:hidden">
+      {dias.map(([iso, evs]) => {
+        const fecha = new Date(`${iso}T12:00`)
+        const semana = DIAS_SEMANA[(fecha.getDay() + 6) % 7]
+        const esHoy = iso === hoy
+        return (
+          <li key={iso}>
+            <button
+              onClick={() => onDia(iso)}
+              className={`flex w-full gap-4 px-4 py-3 text-left transition hover:bg-oro/5`}
+            >
+              <span className={`flex w-12 shrink-0 flex-col items-center rounded-lg py-1.5 ${
+                esHoy ? 'bg-morado text-white' : 'bg-slate-100 text-slate-700'
+              }`}>
+                <span className="text-xs font-semibold uppercase">{semana}</span>
+                <span className="font-serif text-xl font-bold leading-none tabular-nums">{fecha.getDate()}</span>
+              </span>
+              <span className="min-w-0 flex-1 space-y-1.5 py-0.5">
+                {[...evs].sort((a, b) => (a.hora || '').localeCompare(b.hora || '')).map((e) => (
+                  <span key={e.id} className="flex items-start gap-2">
+                    <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${estiloTipo(e.tipo).punto}`} />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-slate-800">
+                        {e.hora && <span className="tabular-nums">{e.hora} · </span>}{e.tipo}
+                        {e.ensayo_id && <Icono i="tabler:clipboard-list" className="ml-1 text-slate-500" />}
+                      </span>
+                      {e.lugar && <span className="block text-xs text-slate-600">{e.lugar}</span>}
+                    </span>
+                  </span>
+                ))}
+              </span>
+            </button>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
 
 function DetalleDia({ fechaISO, eventos, puedeEditar, puedeEnsayos, onCerrar, onEditar, onNuevo }) {
   if (!fechaISO) return null
@@ -437,7 +510,7 @@ function FichaEvento({ evento, opciones, soloLectura, onCerrar, onGuardar, onBor
                 value={f.fecha_iso}
                 onChange={(e) => set('fecha_iso', e.target.value)}
               />
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-slate-500 mt-1">
                 Se mostrará como «{fechaBonita(f.fecha_iso)}»
               </p>
             </div>
@@ -458,7 +531,7 @@ function FichaEvento({ evento, opciones, soloLectura, onCerrar, onGuardar, onBor
             </select>
 
             {f.tipo === TIPO_ENSAYO && !evento.ensayo_id && (
-              <p className="text-xs text-oro-dark mt-1.5 flex items-start gap-1">
+              <p className="text-xs text-oro-texto mt-1.5 flex items-start gap-1">
                 <span><Icono i="tabler:clipboard-list" /></span>
                 <span>Al guardar se creará también el ensayo y se abrirá para pasar lista.</span>
               </p>

@@ -35,6 +35,20 @@ export const ESTADOS = {
   },
 }
 
+// Estado que se enseña del ensayo. Un ensayo abierto cuya fecha ya
+// paso se avisa como "Pasado, sin archivar" para que no se olvide.
+export function estadoEnsayo(ensayo) {
+  const est = ESTADOS[ensayo?.estado] || ESTADOS.abierto
+  if (est.id === 'abierto' && ensayo?.fecha_iso && ensayo.fecha_iso < hoyISO()) {
+    return {
+      ...est,
+      nombre: 'Pasado, sin archivar',
+      chip: 'bg-amber-100 text-amber-800 border border-amber-300',
+    }
+  }
+  return est
+}
+
 export function ensayoVacio(datos = {}) {
   return {
     fecha_iso: datos.fecha_iso || hoyISO(),

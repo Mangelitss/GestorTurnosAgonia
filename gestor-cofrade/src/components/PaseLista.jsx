@@ -143,13 +143,13 @@ export default function PaseLista({
                       <Icono i="tabler:check" />
                     </span>
                     <span className="flex-1 min-w-0 truncate text-base font-medium text-slate-800">{a.nombre}</span>
-                    <span className="text-xs text-slate-400 tabular-nums shrink-0">{a.altura} cm</span>
+                    <span className="text-xs text-slate-500 tabular-nums shrink-0">{a.altura} cm</span>
                   </button>
                 </li>
               )
             })}
             {visibles.length === 0 && (
-              <li className="text-center text-sm text-slate-400 py-8">Nadie en la lista con ese nombre.</li>
+              <li className="text-center text-sm text-slate-500 py-8">Nadie en la lista con ese nombre.</li>
             )}
           </ul>
 
@@ -255,7 +255,7 @@ function Opcion({ titulo, texto, datos, onAplicar }) {
 
       <ul className="flex-1 max-h-52 overflow-y-auto divide-y divide-slate-100 text-xs mb-3 border border-slate-100 rounded-lg">
         {datos.cambios.length === 0 ? (
-          <li className="p-3 text-slate-400 text-center">Nadie cambia de puesto.</li>
+          <li className="p-3 text-slate-500 text-center">Nadie cambia de puesto.</li>
         ) : datos.cambios.map((c) => (
           <li key={c.id} className="px-2.5 py-1.5">
             <p className="font-medium text-slate-800 truncate">{c.nombre}</p>

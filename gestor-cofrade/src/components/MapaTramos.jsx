@@ -60,6 +60,14 @@ export default function MapaTramos({
       pitch: 50,
       maxPitch: 70,
       attributionControl: { compact: true },
+      // El mapa no se queda con la rueda ni con el dedo: la pagina sigue
+      // bajando. Para hacer zoom, Ctrl + rueda; en el movil, dos dedos.
+      cooperativeGestures: true,
+      locale: {
+        'CooperativeGesturesHandler.WindowsHelpText': 'Usa Ctrl + rueda para acercar el mapa',
+        'CooperativeGesturesHandler.MacHelpText': 'Usa ⌘ + rueda para acercar el mapa',
+        'CooperativeGesturesHandler.MobileHelpText': 'Usa dos dedos para mover el mapa',
+      },
     })
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
     let iniciado = false
@@ -160,7 +168,7 @@ export default function MapaTramos({
       const r = rangos[k]
       const el = document.createElement('button')
       el.type = 'button'
-      el.className = `rounded-full border-2 border-white px-2 py-0.5 text-[11px] font-bold text-white shadow-md transition
+      el.className = `rounded-full border-2 border-white px-2 py-0.5 text-xs font-bold text-white shadow-md transition
                       ${seleccionado && seleccionado !== t.id ? 'opacity-50' : ''} ${seleccionado === t.id ? 'ring-2 ring-offset-1 ring-morado scale-110' : ''}`
       el.style.background = colorTurno(t.turno_trono)
       el.textContent = `${k + 1}${t.turno_trono ? ` · ${t.turno_trono}` : ''}`
@@ -172,7 +180,7 @@ export default function MapaTramos({
     // Salida y recogida
     const bandera = (texto, fondo) => {
       const el = document.createElement('div')
-      el.className = `rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow ${fondo}`
+      el.className = `rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wide text-white shadow ${fondo}`
       el.textContent = texto
       return el
     }
@@ -303,7 +311,7 @@ export default function MapaTramos({
               <Icono i="tabler:map-pin" /> <b>{recorrido.nombre_archivo || 'Recorrido'}</b> · {km(ruta.longitud)} · {tramos.length} tramo{tramos.length === 1 ? '' : 's'}
             </p>
           ) : (
-            <p className="text-sm text-slate-400">Sube un GPX/KML o dibuja el recorrido sobre el mapa.</p>
+            <p className="text-sm text-slate-500">Sube un GPX/KML o dibuja el recorrido sobre el mapa.</p>
           )}
         </div>
         <div className="flex flex-wrap gap-2">

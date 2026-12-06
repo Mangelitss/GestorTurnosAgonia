@@ -189,7 +189,7 @@ export default function Recorrido3D({ abierto, onCerrar, coords, tramos, titulo,
 
         {/* Cabecera */}
         <header className={`pointer-events-none absolute top-6 ${vertical ? 'inset-x-0 text-center' : 'left-7'}`} style={{ textShadow: '0 2px 12px rgba(0,0,0,.8)' }}>
-          {subtitulo && <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-[#e2b84f]">{subtitulo}</p>}
+          {subtitulo && <p className="text-xs font-semibold uppercase tracking-[0.32em] text-[#e2b84f]">{subtitulo}</p>}
           <h1 className="mt-2 font-serif text-[26px] font-bold tracking-wide text-[#f4ead2]">{titulo}</h1>
           <div className={`mt-2.5 h-px w-28 bg-gradient-to-r from-[#e2b84f] to-transparent ${vertical ? 'mx-auto' : ''}`} />
         </header>
@@ -213,7 +213,7 @@ export default function Recorrido3D({ abierto, onCerrar, coords, tramos, titulo,
                       </span>
                     )}
                     {llevaCruz && tarjeta.turno_cruz && (
-                      <span className="turno bg-sky-600 text-white">Cruz · Turno {tarjeta.turno_cruz}</span>
+                      <span className="turno bg-plata-600 text-white">Cruz · Turno {tarjeta.turno_cruz}</span>
                     )}
                   </div>
                 )}
@@ -260,7 +260,7 @@ export default function Recorrido3D({ abierto, onCerrar, coords, tramos, titulo,
             onClick={onCerrar}
             className="fixed right-4 top-4 z-10 h-9 rounded-xl border border-white/15 bg-[#140a1c]/70 px-3 text-sm text-[#cbbfa3] backdrop-blur hover:text-white"
           >
-            <Icono i="tabler:x" /> Cerrar <kbd className="ml-1 rounded border border-white/25 px-1 text-[10px]">Esc</kbd>
+            <Icono i="tabler:x" /> Cerrar <kbd className="ml-1 rounded border border-white/25 px-1 text-xs">Esc</kbd>
           </button>
 
           <div className="fixed bottom-4 left-1/2 z-10 flex w-[min(900px,calc(100vw-32px))] -translate-x-1/2 flex-wrap items-center gap-2.5
@@ -321,7 +321,7 @@ export default function Recorrido3D({ abierto, onCerrar, coords, tramos, titulo,
               className="flex h-10 items-center gap-2 rounded-xl border border-oro/25 bg-[#7b3fa8]/30 px-3.5 text-xs font-semibold hover:bg-[#7b3fa8]/50"
             >
               <span className="h-2 w-2 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]" /> Modo Vídeo
-              <kbd className="rounded border border-white/25 px-1 text-[10px]">H</kbd>
+              <kbd className="rounded border border-white/25 px-1 text-xs">H</kbd>
             </button>
           </div>
         </>

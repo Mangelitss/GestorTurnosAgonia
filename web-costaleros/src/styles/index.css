@@ -56,12 +56,35 @@
   }
 
   #raiz { position: relative; z-index: 1; }
+
+  /* Foco del teclado en oro claro, visible sobre el morado */
+  :focus-visible {
+    outline: 2px solid #f0d878;
+    outline-offset: 2px;
+  }
+  .campo:focus-visible { outline: none; } /* ya tiene su propio anillo */
+
+  ::selection { background: rgba(209, 181, 20, 0.4); color: #f4ead8; }
+}
+
+/* Quien pide menos movimiento en su sistema no ve entradas, ni la
+   vela que titila, ni el resplandor: todo aparece ya en su sitio. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  .revelar { opacity: 1; transform: none; }
 }
 
 @layer components {
   /* --- El folio: deja ver la imagen a traves, con doble filete --- */
   .folio {
-    @apply relative mx-auto w-full max-w-xl bg-morado-deep/[0.62] rounded-sm overflow-clip;
+    @apply relative mx-auto w-full max-w-xl bg-morado-deep rounded-sm overflow-clip;
     box-shadow:
       0 0 0 1px rgba(209, 181, 20, 0.45),
       0 0 0 4px rgba(12, 2, 9, 0.55),
@@ -77,8 +100,8 @@
 
   /* --- Pestañas de cada publicacion --- */
   .pestana {
-    @apply relative shrink-0 px-3.5 pb-3 pt-3.5 font-titulo text-[12px] font-semibold uppercase
-           tracking-[0.1em] text-oro-light/55 cursor-pointer select-none whitespace-nowrap;
+    @apply relative shrink-0 px-3.5 pb-3 pt-3.5 font-titulo text-[14px] font-semibold uppercase
+           tracking-[0.06em] text-oro-apagado cursor-pointer select-none whitespace-nowrap;
     transition: color 0.5s ease;
   }
   .pestana::after {
@@ -97,8 +120,8 @@
 
   /* --- Botones --- */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 px-5 font-titulo text-[13px] font-semibold
-           uppercase tracking-[0.1em] cursor-pointer select-none rounded-sm
+    @apply inline-flex items-center justify-center gap-2 px-5 font-titulo text-[14px] font-semibold
+           uppercase tracking-[0.06em] cursor-pointer select-none rounded-sm
            disabled:opacity-40 disabled:cursor-not-allowed;
     min-height: 48px;
     transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease,
@@ -113,9 +136,9 @@
     @apply btn border border-oro/45 text-oro-light hover:bg-oro/10;
   }
   .btn-discreto {
-    @apply inline-flex items-center justify-center rounded-sm border border-oro/35 px-3 font-titulo
-           text-[11px] font-semibold uppercase tracking-[0.08em] text-oro-light/80 cursor-pointer;
-    min-height: 40px;
+    @apply inline-flex items-center justify-center rounded-sm border border-oro/35 px-3 font-sans
+           text-[13px] font-semibold uppercase tracking-[0.05em] text-oro-suave cursor-pointer;
+    min-height: 44px;
     transition: background-color 0.4s ease;
   }
   .btn-discreto:active { background-color: rgba(209, 181, 20, 0.12); }
@@ -123,7 +146,7 @@
   /* --- Campo de texto --- */
   .campo {
     @apply w-full rounded-sm border border-oro/35 bg-morado-black/75 px-4 text-base text-crema
-           placeholder-oro-light/35 outline-none;
+           placeholder-oro-apagado outline-none;
     min-height: 50px;
     transition: border-color 0.5s ease, box-shadow 0.5s ease;
   }
@@ -137,12 +160,12 @@
   }
 
   .etiqueta {
-    @apply font-titulo text-[10.5px] font-semibold uppercase tracking-[0.14em] text-oro-light/60;
+    @apply font-sans text-etiqueta font-semibold uppercase tracking-[0.05em] text-oro-apagado;
   }
 
   /* --- Texto corrido de la Mayordomia --- */
   .prosa {
-    @apply font-texto text-[17px] leading-[1.45] text-crema/90;
+    @apply font-texto text-[17px] leading-[1.45] text-crema;
   }
 
   /* --- Barra inferior de apartados --- */
@@ -153,8 +176,8 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
   .apartado {
-    @apply relative flex flex-1 flex-col items-center justify-center gap-1 font-titulo text-[10.5px]
-           font-semibold uppercase tracking-[0.08em] text-oro-light/50 cursor-pointer select-none;
+    @apply relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 font-sans text-[13px]
+           font-semibold tracking-[0.01em] text-oro-apagado cursor-pointer select-none;
     min-height: 60px;
     transition: color 0.5s ease;
   }

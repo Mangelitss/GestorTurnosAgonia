@@ -15,6 +15,7 @@ import {
 } from '../lib/mapa'
 import { Modal, Alerta, Vacio } from './ui'
 import Icono from './Icono'
+import { cuenta } from '../lib/plural'
 
 // El mapa (MapLibre) pesa mucho: solo se descarga al abrir esta pestaña
 const MapaTramos = lazy(() => import('./MapaTramos'))
@@ -103,7 +104,7 @@ export default function PestanaTramos({
     <div className="space-y-6">
 
       {/* ---- Mapa del recorrido con los tramos ---- */}
-      <Suspense fallback={<div className="card grid h-[520px] place-items-center text-sm text-slate-400">Cargando mapa…</div>}>
+      <Suspense fallback={<div className="card grid h-[520px] place-items-center text-sm text-slate-500">Cargando mapa…</div>}>
       <MapaTramos
         recorrido={procesion.recorrido}
         tramos={tramos}
@@ -121,8 +122,7 @@ export default function PestanaTramos({
 
       {/* ---- Tramo seleccionado: turnos a mano ---- */}
       {tramoSel && (
-        <div className="card animate-aparecer flex flex-wrap items-center gap-3 border-l-4 px-5 py-3"
-             style={{ borderLeftColor: colorTurno(tramoSel.turno_trono) }}>
+        <div className="card animate-aparecer flex flex-wrap items-center gap-3 px-5 py-3">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
                 style={{ background: colorTurno(tramoSel.turno_trono) }}>
             {numeroSel}
@@ -140,20 +140,20 @@ export default function PestanaTramos({
           />
           {procesion.lleva_cruz && (
             <SelectorTurno
-              etiqueta="Cruz" clase="text-sky-700" valor={tramoSel.turno_cruz} opciones={letrasCruz}
+              etiqueta="Cruz" clase="text-plata-700" valor={tramoSel.turno_cruz} opciones={letrasCruz}
               soloLectura={soloLectura} onCambiar={(v) => cambiarTurno(tramoSel.id, 'turno_cruz', v)}
             />
           )}
           {!soloLectura && (
             <button onClick={() => setEditando({ ...tramoSel })} className="btn-ghost px-3 py-1.5 text-xs"><Icono i="tabler:pencil" /> Editar</button>
           )}
-          <button onClick={() => setSeleccionado(null)} className="px-2 text-lg leading-none text-slate-400 hover:text-slate-700" title="Quitar selección">×</button>
+          <button onClick={() => setSeleccionado(null)} className="px-2 text-lg leading-none text-slate-500 hover:text-slate-700" title="Quitar selección">×</button>
         </div>
       )}
 
       {sinTurno.length > 0 && (
         <Alerta tipo="aviso">
-          Hay <b>{sinTurno.length} tramo(s) sin turno de trono asignado</b>.
+          Hay <b>{cuenta(sinTurno.length, 'tramo', 'tramos')} sin turno de trono asignado</b>.
           Todo tramo debe llevar uno.
         </Alerta>
       )}
@@ -232,7 +232,7 @@ export default function PestanaTramos({
 function SelectorTurno({ etiqueta, clase, valor, opciones, soloLectura, onCambiar }) {
   return (
     <label className="flex shrink-0 items-center gap-1.5">
-      <span className={`text-[10px] font-bold uppercase tracking-wide ${clase}`}>{etiqueta}</span>
+      <span className={`text-xs font-bold uppercase tracking-wide ${clase}`}>{etiqueta}</span>
       <select
         className="input w-16 px-2 py-1 text-sm"
         value={valor || ''}
@@ -259,8 +259,8 @@ function BloqueFase({
     <div className="card overflow-hidden">
       <div className="bg-slate-50 border-b border-slate-200 px-5 py-3 flex items-center justify-between">
         <h3 className="font-serif text-base font-bold text-morado flex items-center gap-2">
-          <Icono i={icono} className="text-oro-dark" /> {titulo}
-          <span className="text-xs font-normal text-slate-400">
+          <Icono i={icono} className="text-oro-texto" /> {titulo}
+          <span className="text-xs font-normal text-slate-500">
             ({tramos.length} tramo{tramos.length === 1 ? '' : 's'})
           </span>
         </h3>
@@ -272,13 +272,13 @@ function BloqueFase({
       </div>
 
       {nota && tramos.length > 0 && (
-        <p className="px-5 py-2 text-xs text-slate-500 bg-sky-50/50 border-b border-slate-100">
+        <p className="px-5 py-2 text-xs text-slate-500 bg-slate-50 border-b border-slate-100">
           <Icono i="tabler:info-circle" /> {nota}
         </p>
       )}
 
       {tramos.length === 0 ? (
-        <p className="px-5 py-8 text-center text-sm text-slate-400">
+        <p className="px-5 py-8 text-center text-sm text-slate-500">
           No hay tramos de {titulo.toLowerCase()}.
         </p>
       ) : (
@@ -311,13 +311,13 @@ function BloqueFase({
                   <p className="text-xs text-slate-500">
                     {t.desde || t.hasta
                       ? `${t.desde || '—'} → ${t.hasta || '—'}`
-                      : <span className="italic text-slate-300">Sin recorrido definido</span>}
+                      : <span className="italic text-slate-500">Sin recorrido definido</span>}
                   </p>
                 </div>
 
                 {/* Turno de trono */}
                 <label className="flex items-center gap-1.5 shrink-0">
-                  <span className="text-[10px] font-bold text-morado uppercase tracking-wide">
+                  <span className="text-xs font-bold text-morado uppercase tracking-wide">
                     Trono
                   </span>
                   <select
@@ -334,7 +334,7 @@ function BloqueFase({
                 {/* Turno de cruz */}
                 {llevaCruz && (
                   <label className="flex items-center gap-1.5 shrink-0">
-                    <span className="text-[10px] font-bold text-sky-700 uppercase tracking-wide">
+                    <span className="text-xs font-bold text-plata-700 uppercase tracking-wide">
                       Cruz
                     </span>
                     <select
@@ -355,7 +355,7 @@ function BloqueFase({
                     <button
                       onClick={() => onMover(t.id, -1)}
                       disabled={i === 0}
-                      className="px-1.5 py-1 rounded text-slate-400 hover:text-morado
+                      className="px-1.5 py-1 rounded text-slate-500 hover:text-morado
                                  hover:bg-slate-100 disabled:opacity-20 transition"
                       title="Subir"
                     >
@@ -364,7 +364,7 @@ function BloqueFase({
                     <button
                       onClick={() => onMover(t.id, 1)}
                       disabled={i === tramos.length - 1}
-                      className="px-1.5 py-1 rounded text-slate-400 hover:text-morado
+                      className="px-1.5 py-1 rounded text-slate-500 hover:text-morado
                                  hover:bg-slate-100 disabled:opacity-20 transition"
                       title="Bajar"
                     >
@@ -372,7 +372,7 @@ function BloqueFase({
                     </button>
                     <button
                       onClick={() => onEditar({ ...t })}
-                      className="px-1.5 py-1 rounded text-slate-400 hover:text-morado
+                      className="px-1.5 py-1 rounded text-slate-500 hover:text-morado
                                  hover:bg-slate-100 transition"
                       title="Editar"
                     >
@@ -383,7 +383,7 @@ function BloqueFase({
               </div>
 
               {t.texto && (
-                <p className="text-xs text-slate-500 bg-oro/5 border-l-2 border-oro/40 px-3 py-1.5 mt-2 ml-10">
+                <p className="text-xs text-slate-500 rounded bg-oro/5 border border-oro/30 px-3 py-1.5 mt-2 ml-10">
                   {t.texto}
                 </p>
               )}

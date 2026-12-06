@@ -18,7 +18,7 @@ export default function Buscador({ personas, onElegir }) {
   return (
     <div className="animate-aparecer">
       <p className="titulo mb-1 text-center text-[14px]">Busca tu nombre</p>
-      <p className="prosa mb-3.5 text-center text-[16px] italic text-oro-light/65">
+      <p className="prosa mb-3.5 text-center text-[16px] italic text-oro-suave">
         Para ver tu puesto y tus tramos
       </p>
 
@@ -35,7 +35,7 @@ export default function Buscador({ personas, onElegir }) {
       {q.length >= 2 && (
         <div className="mt-3 divide-y divide-oro/15 border-y border-oro/15">
           {resultados.length === 0 ? (
-            <p className="animate-aparecer py-6 text-center font-texto text-[16px] italic text-oro-light/60">
+            <p className="animate-aparecer py-6 text-center font-texto text-[16px] italic text-oro-apagado">
               Nadie con ese nombre en este cuadrante.
             </p>
           ) : (
@@ -56,7 +56,7 @@ export default function Buscador({ personas, onElegir }) {
       )}
 
       {q.length > 0 && q.length < 2 && (
-        <p className="mt-3 text-center font-texto text-[15px] italic text-oro-light/50">
+        <p className="mt-3 text-center font-texto text-[15px] italic text-oro-apagado">
           Escribe al menos dos letras.
         </p>
       )}

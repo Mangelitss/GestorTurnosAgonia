@@ -31,7 +31,7 @@ export default function FichaEnsayo({ ensayo, persona, marcas = {}, onCambiar })
         <div className="mt-4 divide-y divide-oro/15 border-t border-oro/15">
           {puestos.map(({ turno, ref }, i) => (
             <div key={i} className="py-2.5">
-              <p className="font-titulo text-[13px] font-semibold text-oro-light">Turno {turno.id}</p>
+              <p className="font-titulo text-[14px] font-semibold text-oro-light">Turno {turno.id}</p>
               <p className="prosa">{describirPosicion(ref)}</p>
             </div>
           ))}

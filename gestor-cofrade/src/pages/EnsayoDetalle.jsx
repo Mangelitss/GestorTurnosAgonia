@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
-  leerEnsayo, archivarEnsayo, reabrirEnsayo, ESTADOS,
+  leerEnsayo, archivarEnsayo, reabrirEnsayo, estadoEnsayo,
   comoAsistente, anadirAsistente, quitarAsistente, ordenarAsistentes,
 } from '../lib/ensayos'
 import { guardarEnsayoSincronizado } from '../lib/sincro'
@@ -43,6 +43,7 @@ import { LeyendaCalor } from '../components/EstadisticasTurno'
 import { AvisoBloqueo, EstadoGuardado } from '../components/AvisoBloqueo'
 import { Page, Cargando, Vacio, Modal, Alerta, Toast } from '../components/ui'
 import Icono from '../components/Icono'
+import { cuenta, plural } from '../lib/plural'
 
 export default function EnsayoDetalle() {
   const { id } = useParams()
@@ -398,13 +399,13 @@ export default function EnsayoDetalle() {
 
     const partes = []
     const repetidores = ocupantes(rh.cuadrante).filter((x) => x.p.repetidor).length
-    if (repetidores) partes.push(`${repetidores} repetidor(es)`)
+    if (repetidores) partes.push(cuenta(repetidores, 'repetidor', 'repetidores'))
     if (avisos.length) {
       const faltan = avisos.reduce((n, a) => n + a.faltan, 0)
       partes.push(`faltan ${faltan} por cubrir`)
     }
-    if (rh.corregidos) partes.push(`${rh.corregidos} hombro(s) corregidos`)
-    if (rh.sinResolver.length) partes.push(`${rh.sinResolver.length} hombro(s) sin resolver`)
+    if (rh.corregidos) partes.push(cuenta(rh.corregidos, 'hombro corregido', 'hombros corregidos'))
+    if (rh.sinResolver.length) partes.push(cuenta(rh.sinResolver.length, 'hombro sin resolver', 'hombros sin resolver'))
 
     await guardar(
       { cuadrante: rh.cuadrante, config: cfg, algoritmo },
@@ -460,7 +461,7 @@ export default function EnsayoDetalle() {
     if (r.corregidos) setCuadranteLocal(r.cuadrante)
 
     const partes = []
-    if (r.corregidos) partes.push(`${r.corregidos} corregido(s)`)
+    if (r.corregidos) partes.push(cuenta(r.corregidos, 'corregido', 'corregidos'))
     if (r.sinResolver.length) partes.push(`${r.sinResolver.length} sin resolver`)
     avisar(`Hombros: ${partes.join(' · ')}.`, r.sinResolver.length ? 'error' : 'exito')
   }
@@ -478,14 +479,14 @@ export default function EnsayoDetalle() {
     }
 
     const texto = bloqueados
-      ? `¿Vaciar el Turno ${cuadrante[t].id}?\n\nSe quitarán ${quitables} costalero(s).\n${bloqueados} bloqueado(s) se mantendrán.`
-      : `¿Vaciar el Turno ${cuadrante[t].id}?\n\nSe quitarán ${quitables} costalero(s).`
+      ? `¿Vaciar el Turno ${cuadrante[t].id}?\n\nSe ${plural(quitables, 'quitará', 'quitarán')} ${cuenta(quitables, 'costalero', 'costaleros')}.\n${cuenta(bloqueados, 'bloqueado se mantendrá', 'bloqueados se mantendrán')}.`
+      : `¿Vaciar el Turno ${cuadrante[t].id}?\n\nSe ${plural(quitables, 'quitará', 'quitarán')} ${cuenta(quitables, 'costalero', 'costaleros')}.`
 
     if (!confirm(texto)) return
 
     const r = limpiarTurno(cuadrante, t)
     setCuadranteLocal(r.cuadrante)
-    avisar(`Turno ${cuadrante[t].id} vaciado: ${r.quitados} quitado(s)${r.conservados ? `, ${r.conservados} conservado(s)` : ''}.`)
+    avisar(`Turno ${cuadrante[t].id} vaciado: ${cuenta(r.quitados, 'quitado', 'quitados')}${r.conservados ? `, ${cuenta(r.conservados, 'conservado', 'conservados')}` : ''}.`)
   }
 
   const opAnadirTurno = () => setCuadranteLocal(anadirTurno(cuadrante, config))
@@ -542,7 +543,7 @@ export default function EnsayoDetalle() {
   if (cargando) return <Page><Cargando texto="Cargando ensayo…" /></Page>
   if (!ensayo) return null
 
-  const est = ESTADOS[ensayo.estado] || ESTADOS.abierto
+  const est = estadoEnsayo(ensayo)
   const plazas = plazasTotales(config)
   const faltan = cuadrante ? stats.libres : 0
 
@@ -563,7 +564,7 @@ export default function EnsayoDetalle() {
             {!soloLectura && (
               <button
                 onClick={() => setModalDatos(true)}
-                className="ml-2 text-oro-dark hover:underline text-xs"
+                className="ml-2 text-oro-texto hover:underline text-xs"
               >
                 editar datos
               </button>
@@ -572,7 +573,7 @@ export default function EnsayoDetalle() {
           {ensayo.evento_id && (
             <Link
               to="/calendario"
-              className="text-xs text-slate-400 hover:text-morado mt-1 inline-flex items-center gap-1"
+              className="text-xs text-slate-500 hover:text-morado mt-1 inline-flex items-center gap-1"
             >
               <Icono i="tabler:link" /> Unido a una convocatoria del calendario
             </Link>
@@ -651,7 +652,7 @@ export default function EnsayoDetalle() {
       {duplicados.length > 0 && (
         <div className="mb-5">
           <Alerta tipo="error">
-            <b>Hay {duplicados.length} costalero(s) duplicados en el mismo turno:</b>
+            <b>Hay {cuenta(duplicados.length, 'costalero duplicado', 'costaleros duplicados')} en el mismo turno:</b>
             <ul className="mt-1.5 space-y-0.5">
               {duplicados.map((d, i) => (
                 <li key={i}>
@@ -666,8 +667,8 @@ export default function EnsayoDetalle() {
       {cuadrante && faltan > 0 && (
         <div className="mb-5">
           <Alerta tipo="aviso">
-            Faltan <b>{faltan} costalero(s)</b> para completar todas las posiciones
-            {sinColocar.length > 0 && ` · Tienes ${sinColocar.length} asistente(s) sin colocar`}.
+            {plural(faltan, 'Falta', 'Faltan')} <b>{cuenta(faltan, 'costalero', 'costaleros')}</b> para completar todas las posiciones
+            {sinColocar.length > 0 && ` · Tienes ${cuenta(sinColocar.length, 'asistente', 'asistentes')} sin colocar`}.
           </Alerta>
         </div>
       )}
@@ -681,7 +682,7 @@ export default function EnsayoDetalle() {
             Lista de asistencia
           </h2>
           <p className="text-xs text-slate-500 mb-4">
-            {asistentes.length} apuntado(s)
+            {cuenta(asistentes.length, 'apuntado', 'apuntados')}
             {cuadrante && ` · ${sinColocar.length} sin colocar`}
           </p>
 
@@ -696,7 +697,7 @@ export default function EnsayoDetalle() {
 
           <div className="mt-4 space-y-1 max-h-[420px] overflow-y-auto pr-1">
             {asistentes.length === 0 ? (
-              <p className="text-sm text-slate-400 text-center py-8">
+              <p className="text-sm text-slate-500 text-center py-8">
                 Todavía no hay nadie apuntado.
               </p>
             ) : (
@@ -711,16 +712,16 @@ export default function EnsayoDetalle() {
                     <span className="flex-1 min-w-0 truncate font-medium text-slate-700">
                       {a.nombre}
                     </span>
-                    <span className="text-xs text-slate-400 tabular-nums shrink-0">
+                    <span className="text-xs text-slate-500 tabular-nums shrink-0">
                       {a.altura} cm
                     </span>
                     {!colocado && cuadrante && (
-                      <span className="text-[10px] text-amber-600 shrink-0" title="Sin colocar"><Icono i="tabler:point-filled" /></span>
+                      <span className="text-xs text-amber-600 shrink-0" title="Sin colocar"><Icono i="tabler:point-filled" /></span>
                     )}
                     {!soloLectura && (
                       <button
                         onClick={() => desapuntar(a)}
-                        className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition shrink-0"
+                        className="text-slate-500 hover:text-red-500 opacity-0 group-hover:opacity-100 transition shrink-0"
                         title="Quitar de la lista"
                       >
                         <Icono i="tabler:x" />
@@ -743,14 +744,14 @@ export default function EnsayoDetalle() {
                 {cuadrante ? <><Icono i="tabler:refresh" /> Regenerar turnos</> : <><Icono i="tabler:settings" /> Generar turnos</>}
               </button>
               {asistentes.length > 0 && (
-                <p className="text-xs text-slate-400 mt-2 text-center">
+                <p className="text-xs text-slate-500 mt-2 text-center">
                   {asistentes.length} asistentes · {plazas} plazas por turno
                   <br />
-                  Recomendado: {turnosRecomendados(asistentes.length, config)} turno(s)
+                  Recomendado: {cuenta(turnosRecomendados(asistentes.length, config), 'turno', 'turnos')}
                 </p>
               )}
               {cuadrante && (
-                <p className="text-[11px] text-slate-400 mt-2 text-center leading-relaxed">
+                <p className="text-xs text-slate-500 mt-2 text-center leading-relaxed">
                   Las posiciones <Icono i="tabler:lock" /> bloqueadas se mantienen al regenerar.
                 </p>
               )}
@@ -797,12 +798,12 @@ export default function EnsayoDetalle() {
                   )}
                   {duplicados.length > 0 && (
                     <span className="chip bg-red-100 text-red-700 animate-pulse-fast">
-                      <Icono i="tabler:alert-triangle" /> {duplicados.length} duplicado(s)
+                      <Icono i="tabler:alert-triangle" /> {cuenta(duplicados.length, 'duplicado', 'duplicados')}
                     </span>
                   )}
                   {statsHombro?.mal > 0 && (
                     <span className="chip bg-red-100 text-red-700 animate-pulse-fast">
-                      <Icono i="tabler:alert-triangle" /> {statsHombro.mal} hombro(s) mal
+                      <Icono i="tabler:alert-triangle" /> {cuenta(statsHombro.mal, 'hombro mal', 'hombros mal')}
                     </span>
                   )}
                 </div>
@@ -835,7 +836,7 @@ export default function EnsayoDetalle() {
               {mapaCalor && (
                 <div className="card p-3 mb-4">
                   <LeyendaCalor stats={estadisticasTurno(cuadrante[0], 'trono')} />
-                  <p className="text-[11px] text-slate-500 mt-2">
+                  <p className="text-xs text-slate-500 mt-2">
                     La vara flexiona unos {FLEXION_VARA_CM} cm. Quien esté por debajo de esa
                     diferencia respecto al más alto de su vara no llega a tocarla.
                   </p>
@@ -915,7 +916,7 @@ export default function EnsayoDetalle() {
         onCerrar={() => setVistaCompletar(null)}
         onAplicar={() => {
           setCuadranteLocal(vistaCompletar.cuadrante)
-          avisar(`${vistaCompletar.colocados.length} costalero(s) colocados.`)
+          avisar(`${cuenta(vistaCompletar.colocados.length, 'costalero colocado', 'costaleros colocados')}.`)
           setVistaCompletar(null)
         }}
       />
@@ -1037,7 +1038,7 @@ function BuscadorCostaleros({ censo, yaApuntados, onElegir, onNoExiste }) {
                               ${apuntado ? 'opacity-40 cursor-not-allowed' : 'hover:bg-oro/10'}`}
                 >
                   <span className="flex-1 min-w-0 truncate font-medium">{c.nombre}</span>
-                  <span className="text-xs text-slate-400 shrink-0">{c.altura} cm</span>
+                  <span className="text-xs text-slate-500 shrink-0">{c.altura} cm</span>
                   {apuntado && <span className="text-xs text-emerald-600 shrink-0"><Icono i="tabler:check" /></span>}
                 </button>
               )
@@ -1173,7 +1174,7 @@ function ModalGenerar({
         )}
         {capacidad > numAsistentes && (
           <Alerta tipo="aviso">
-            Faltan <b>{capacidad - numAsistentes}</b> asistente(s) para llenar todos los turnos.
+            {plural(capacidad - numAsistentes, 'Falta', 'Faltan')} <b>{capacidad - numAsistentes}</b> {plural(capacidad - numAsistentes, 'asistente', 'asistentes')} para llenar todos los turnos.
             Se completarán con los <b>más bajos del turno anterior</b>, marcados con <b>(R)</b>.
           </Alerta>
         )}
@@ -1301,7 +1302,7 @@ function ModalRellenarHueco({ hueco, candidatos, censo, onCerrar, onElegir }) {
 
       <div className="space-y-1 max-h-80 overflow-y-auto">
         {lista.length === 0 ? (
-          <p className="text-sm text-slate-400 text-center py-8">
+          <p className="text-sm text-slate-500 text-center py-8">
             {q.length >= 2 ? 'Sin resultados.' : 'Todos los asistentes están colocados.'}
           </p>
         ) : (
@@ -1313,7 +1314,7 @@ function ModalRellenarHueco({ hueco, candidatos, censo, onCerrar, onElegir }) {
                          hover:border-oro hover:bg-oro/5 transition text-left"
             >
               <span className="flex-1 min-w-0 truncate font-medium text-sm">{p.nombre}</span>
-              <span className="text-xs text-slate-400 shrink-0">{p.altura} cm</span>
+              <span className="text-xs text-slate-500 shrink-0">{p.altura} cm</span>
             </button>
           ))
         )}

@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T12:00:00Z",
+  "title": "Design System: Gestor de Turnos · Cristo de la Agonía",
+  "extensions": {
+    "colorMeta": {
+      "morado": { "role": "primary", "displayName": "Morado de Pasión", "tonalRamp": ["#0c0209", "#1a0514", "#2a0a23", "#4F1243", "#7a1b67", "#9c3d89", "#c486b6", "#ead3e4"] },
+      "morado-deep": { "role": "primary", "displayName": "Morado de sacristía" },
+      "morado-black": { "role": "primary", "displayName": "Morado de noche" },
+      "oro": { "role": "secondary", "displayName": "Oro viejo", "tonalRamp": ["#3d3404", "#766509", "#97820B", "#D1B514", "#e3c938", "#f0d878", "#e8d08c", "#f7ecc4"] },
+      "oro-pale": { "role": "secondary", "displayName": "Oro pálido" },
+      "oro-light": { "role": "secondary", "displayName": "Oro claro" },
+      "oro-suave": { "role": "secondary", "displayName": "Oro suave" },
+      "oro-apagado": { "role": "secondary", "displayName": "Oro apagado" },
+      "oro-texto": { "role": "secondary", "displayName": "Oro de tinta" },
+      "plata-500": { "role": "tertiary", "displayName": "Plata de orfebrería", "tonalRamp": ["#1f2329", "#30353d", "#424852", "#545b67", "#6b7380", "#8e96a3", "#cfd3da", "#f4f5f7"] },
+      "crema": { "role": "neutral", "displayName": "Crema de papel" },
+      "crema-suave": { "role": "neutral", "displayName": "Crema velada" },
+      "mesa": { "role": "neutral", "displayName": "Mesa" },
+      "papel": { "role": "neutral", "displayName": "Papel" },
+      "tinta": { "role": "neutral", "displayName": "Tinta" },
+      "tinta-suave": { "role": "neutral", "displayName": "Tinta suave" },
+      "linea": { "role": "neutral", "displayName": "Línea" }
+    },
+    "typographyMeta": {
+      "portal-puesto": { "displayName": "Puesto", "purpose": "«Trono · Turno A» en la ficha del costalero; uno por pantalla." },
+      "portal-titulo": { "displayName": "Título del portal", "purpose": "Nombre de la procesión o el ensayo." },
+      "portal-prosa": { "displayName": "Prosa", "purpose": "Avisos, notas y normativa del portal." },
+      "portal-etiqueta": { "displayName": "Etiqueta del portal", "purpose": "Rótulos de horas y campos." },
+      "panel-titulo": { "displayName": "Título del panel", "purpose": "Título de página." },
+      "panel-seccion": { "displayName": "Sección", "purpose": "Cabeceras de tarjeta." },
+      "panel-cuerpo": { "displayName": "Cuerpo", "purpose": "Tablas, formularios y listas." },
+      "panel-etiqueta": { "displayName": "Etiqueta del panel", "purpose": "Rótulos de campo y cabeceras de tabla." }
+    },
+    "shadows": [
+      { "name": "suave", "value": "0 1px 2px rgba(42,10,35,0.04), 0 2px 8px rgba(42,10,35,0.05)", "purpose": "Tarjetas del panel en reposo." },
+      { "name": "elevada", "value": "0 4px 10px rgba(42,10,35,0.06), 0 12px 28px rgba(42,10,35,0.12)", "purpose": "Tarjeta del panel al pasar el ratón." },
+      { "name": "folio", "value": "0 0 0 1px rgba(209,181,20,0.45), 0 0 0 4px rgba(12,2,9,0.55), 0 0 0 5px rgba(209,181,20,0.22), 0 24px 60px rgba(0,0,0,0.55)", "purpose": "Doble filete del folio del portal." },
+      { "name": "cartela", "value": "inset 0 0 0 1px rgba(209,181,20,0.4), inset 0 0 0 4px rgba(12,2,9,0.6), inset 0 0 0 5px rgba(209,181,20,0.14)", "purpose": "Filete interior de ficha y cuadrante." }
+    ],
+    "motion": [
+      { "name": "solemne", "value": "cubic-bezier(0.22, 0.61, 0.36, 1)", "purpose": "Portal: entradas y deslizamientos lentos, sin rebote." },
+      { "name": "posarse", "value": "cubic-bezier(0.22, 0.75, 0.2, 1)", "purpose": "Panel: transiciones de estado y menú." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón principal del panel",
+      "kind": "button",
+      "refersTo": "panel-boton-oro",
+      "description": "Acción principal de cada pantalla del panel.",
+      "html": "<button class=\"ds-panel-oro\">Nueva convocatoria</button>",
+      "css": ".ds-panel-oro { display:inline-flex; align-items:center; gap:8px; background:#D1B514; color:#2a0a23; border:0; border-radius:12px; padding:10px 16px; font:600 14px 'Segoe UI',system-ui,sans-serif; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.05); transition:background-color .2s ease, transform .25s cubic-bezier(0.22,0.75,0.2,1); } .ds-panel-oro:hover { background:#97820B; transform:translateY(-1px); } .ds-panel-oro:focus-visible { outline:2px solid #7a1b67; outline-offset:2px; } .ds-panel-oro:active { transform:scale(.96); }"
+    },
+    {
+      "name": "Botón ghost del panel",
+      "kind": "button",
+      "refersTo": "panel-boton-ghost",
+      "description": "Herramientas y acciones secundarias.",
+      "html": "<button class=\"ds-panel-ghost\">Comprobar hombros</button>",
+      "css": ".ds-panel-ghost { background:#fff; color:#334155; border:1px solid #cbd5e1; border-radius:12px; padding:10px 16px; font:600 12px 'Segoe UI',system-ui,sans-serif; cursor:pointer; transition:background-color .2s ease; } .ds-panel-ghost:hover { background:#f8fafc; } .ds-panel-ghost:focus-visible { outline:2px solid #7a1b67; outline-offset:2px; }"
+    },
+    {
+      "name": "Campo del panel",
+      "kind": "input",
+      "refersTo": "panel-campo",
+      "description": "Campos de formulario del panel.",
+      "html": "<input class=\"ds-panel-campo\" placeholder=\"Buscar costalero\" />",
+      "css": ".ds-panel-campo { width:100%; border:1px solid #cbd5e1; border-radius:12px; padding:8px 12px; font:14px 'Segoe UI',system-ui,sans-serif; color:#1e293b; outline:none; transition:border-color .2s ease, box-shadow .2s ease; } .ds-panel-campo:focus { border-color:#4F1243; box-shadow:0 0 0 3px rgba(79,18,67,.15); }"
+    },
+    {
+      "name": "Tarjeta del panel",
+      "kind": "card",
+      "refersTo": "panel-tarjeta",
+      "description": "Contenedor de cada bloque del panel.",
+      "html": "<section class=\"ds-panel-tarjeta\"><h2>Lo siguiente</h2><p>2 procesiones sin publicar</p></section>",
+      "css": ".ds-panel-tarjeta { background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:24px; box-shadow:0 1px 2px rgba(42,10,35,.04), 0 2px 8px rgba(42,10,35,.05); font-family:'Segoe UI',system-ui,sans-serif; } .ds-panel-tarjeta h2 { margin:0 0 12px; font:700 18px Georgia,serif; color:#4F1243; } .ds-panel-tarjeta p { margin:0; font-size:14px; color:#1e293b; }"
+    },
+    {
+      "name": "Botón de oro del portal",
+      "kind": "button",
+      "refersTo": "portal-boton-oro",
+      "description": "Acción principal del portal (entrar con el código).",
+      "html": "<button class=\"ds-portal-oro\">Entrar</button>",
+      "css": ".ds-portal-oro { min-height:48px; padding:0 20px; border:0; border-radius:2px; background:linear-gradient(180deg,#e3c938 0%,#D1B514 55%,#b89f10 100%); color:#0c0209; font:600 14px Cinzel,Georgia,serif; letter-spacing:.06em; text-transform:uppercase; cursor:pointer; transition:background-color .4s ease, transform .35s cubic-bezier(0.22,0.61,0.36,1); } .ds-portal-oro:hover { background:#f0d878; } .ds-portal-oro:focus-visible { outline:2px solid #f0d878; outline-offset:3px; } .ds-portal-oro:active { transform:scale(.985); }"
+    },
+    {
+      "name": "Campo del portal",
+      "kind": "input",
+      "refersTo": "portal-campo",
+      "description": "Buscador de nombre y código del tercio.",
+      "html": "<input class=\"ds-portal-campo\" placeholder=\"Escribe tu nombre\" />",
+      "css": ".ds-portal-campo { width:100%; min-height:50px; padding:0 16px; border:1px solid rgba(209,181,20,.35); border-radius:2px; background:rgba(12,2,9,.75); color:#f4ead8; font:16px 'Open Sans',system-ui,sans-serif; outline:none; transition:border-color .5s ease, box-shadow .5s ease; } .ds-portal-campo::placeholder { color:#b9a46a; } .ds-portal-campo:focus { border-color:#D1B514; box-shadow:0 0 0 3px rgba(209,181,20,.16); }"
+    },
+    {
+      "name": "Ficha del costalero",
+      "kind": "custom",
+      "refersTo": "portal-folio",
+      "description": "Cartela con el puesto como protagonista y la primera carga.",
+      "html": "<div class=\"ds-ficha\"><p class=\"ds-ficha-nombre\">Nombre del costalero</p><p class=\"ds-ficha-puesto\">Trono · Turno A</p><p class=\"ds-ficha-sitio\">Vara Derecha · detrás · puesto 1</p><p class=\"ds-ficha-carga\"><b>Primera carga:</b> tramo 2, Plaza del Carmen → Plaza Nueva</p></div>",
+      "css": ".ds-ficha { background:#0c0209; padding:20px; border-radius:2px; box-shadow:inset 0 0 0 1px rgba(209,181,20,.4), inset 0 0 0 4px rgba(12,2,9,.6), inset 0 0 0 5px rgba(209,181,20,.14); font-family:'Open Sans',system-ui,sans-serif; } .ds-ficha p { margin:0; } .ds-ficha-nombre { font:italic 17px 'EB Garamond',Georgia,serif; color:#d4bd7a; } .ds-ficha-puesto { margin-top:8px !important; font:600 30px/1 Cinzel,Georgia,serif; color:#f0d878; } .ds-ficha-sitio { margin-top:8px !important; font-weight:600; font-size:16px; color:#f4ead8; } .ds-ficha-carga { margin-top:12px !important; padding-top:12px; border-top:1px solid rgba(209,181,20,.2); font-size:16px; color:#f4ead8; } .ds-ficha-carga b { color:#e8d08c; }"
+    },
+    {
+      "name": "Barra de apartados",
+      "kind": "nav",
+      "refersTo": "portal-barra-apartados",
+      "description": "Navegación inferior del portal, al alcance del pulgar.",
+      "html": "<nav class=\"ds-barra\"><button aria-current=\"page\">Lo mío</button><button>Cuadrante</button><button>Recorrido</button><button>Toques</button></nav>",
+      "css": ".ds-barra { display:flex; background:#0c0209; border-top:1px solid rgba(209,181,20,.45); } .ds-barra button { flex:1; min-height:60px; background:none; border:0; color:#b9a46a; font:600 13px 'Open Sans',system-ui,sans-serif; cursor:pointer; transition:color .5s ease; } .ds-barra button[aria-current=page] { color:#f0d878; box-shadow:inset 0 2px 0 #f0d878; } .ds-barra button:focus-visible { outline:2px solid #f0d878; outline-offset:-4px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "La casa de hermandad",
+    "overview": "Dos salas de la misma casa. El panel del cuadrillero es la mesa de trabajo: clara, ordenada, papel blanco sobre una mesa gris perla, con el morado del tercio en el menú lateral y el oro reservado para la acción principal. El portal del costalero es la sacristía de noche: un folio morado opaco con doble filete dorado, la foto del Cristo solo en la portada y en los márgenes. Las dos salas comparten paleta y lógica, y cambian de luz.",
+    "keyCharacteristics": [
+      "Morado, oro y crema; plata solo para la Cruz Guía.",
+      "Panel claro y denso; portal oscuro, sereno y con mucho aire.",
+      "Jerarquía con tonos sólidos, nunca con opacidad del texto.",
+      "Movimiento lento y sin rebotes, como el paso de un trono.",
+      "El lenguaje de la cuadrilla en cada rótulo: vara, turno, tramo, toque."
+    ],
+    "rules": [
+      { "name": "The Solid Tone Rule", "body": "El texto marca su jerarquía con tonos sólidos medidos a 4,5:1 o más sobre su fondo. Nunca text-oro-light/50.", "section": "colors" },
+      { "name": "The One Meaning Rule", "body": "Cada color de señal significa una sola cosa. Por eso la Cruz Guía es plata, y no azul.", "section": "colors" },
+      { "name": "The Palette Is the Brand Rule", "body": "Azules, verdes y ámbar existen solo como estado, nunca como color de marca.", "section": "colors" },
+      { "name": "The 12-Pixel Floor Rule", "body": "Ningún texto baja de 12 px en ninguna de las dos webs.", "section": "typography" },
+      { "name": "The No Eyebrow Rule", "body": "No hay rótulos pequeños encima de un título.", "section": "typography" },
+      { "name": "The Fillet Not Shadow Rule", "body": "En el portal la profundidad la dan los filetes dorados y el contraste de morados, no las sombras.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do usar oro sólido solo para lo que el costalero o el cuadrillero tiene que ver primero: la acción principal, tu puesto, tu turno.",
+      "Do medir cada tono de texto nuevo a 4,5:1 o más sobre su fondo real antes de usarlo.",
+      "Do dar a cada conflicto su icono y su color a la vez.",
+      "Do mover las cosas despacio y sin rebote y respetar prefers-reduced-motion.",
+      "Do convertir en lista o en fichas cualquier tabla que no quepa en un móvil."
+    ],
+    "donts": [
+      "Don't construir páginas con tarjetas iguales de icono, título y texto, ni con la plantilla de cifras grandes con etiqueta pequeña.",
+      "Don't usar azul, verde o ámbar como color de marca; solo como estado.",
+      "Don't pintar la Cruz Guía de azul: es plata.",
+      "Don't poner una barra de color en un solo lado de un recuadro.",
+      "Don't usar opacidad en el texto para marcar jerarquía.",
+      "Don't dejar ver la foto a través del contenido del portal."
+    ]
+  }
+}

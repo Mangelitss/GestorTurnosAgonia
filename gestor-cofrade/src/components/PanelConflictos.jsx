@@ -5,24 +5,33 @@
 import { useState } from 'react'
 import { LISTA_CONFLICTOS, CONFLICTOS } from '../lib/constantes'
 import Icono from './Icono'
+import { cuenta } from '../lib/plural'
 
 // --- Leyenda de colores ---
 export function LeyendaConflictos({ compacta = false }) {
   return (
-    <div className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 ${compacta ? 'text-[11px]' : 'text-xs'}`}>
-      <span className="text-slate-400 font-semibold uppercase tracking-wide">Leyenda:</span>
+    <div className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 ${compacta ? 'text-xs' : 'text-xs'}`}>
+      <span className="text-slate-500 font-semibold uppercase tracking-wide">Leyenda:</span>
       {LISTA_CONFLICTOS.map((c) => (
         <span key={c.id} className="flex items-center gap-1.5 text-slate-600" title={c.descripcion}>
-          <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${c.punto}
-                            ${c.id === 'DUPLICADO' ? 'animate-pulse-fast' : ''}`} />
+          <IconoConflicto c={c} />
           {c.corto}
           {c.bloquea_publicacion && <span className="text-red-500 font-bold">*</span>}
         </span>
       ))}
-      <span className="text-slate-400">
+      <span className="text-slate-500">
         <span className="text-red-500 font-bold">*</span> impide publicar
       </span>
     </div>
+  )
+}
+
+// Cada tipo con su icono y su color: no se distinguen solo por el color
+export function IconoConflicto({ c }) {
+  return (
+    <span className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded ${c.chip}`}>
+      <Icono i={c.icono} />
+    </span>
   )
 }
 
@@ -34,7 +43,7 @@ export function LeyendaPiezas() {
         <span className="w-2.5 h-2.5 rounded-full bg-morado shrink-0" /> Trono
       </span>
       <span className="flex items-center gap-1.5 text-slate-600">
-        <span className="w-2.5 h-2.5 rounded-full bg-sky-500 shrink-0" /> Cruz Guía
+        <span className="w-2.5 h-2.5 rounded-full bg-plata-500 shrink-0" /> Cruz Guía
       </span>
     </div>
   )
@@ -68,8 +77,8 @@ export default function PanelConflictos({ resultado, compacto = false }) {
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <p className={`text-sm font-bold ${puedePublicar ? 'text-amber-800' : 'text-red-800'}`}>
             {puedePublicar
-              ? `${total} aviso(s) — puedes publicar`
-              : `${bloqueantes} conflicto(s) impiden publicar`}
+              ? `${cuenta(total, 'aviso', 'avisos')} — puedes publicar`
+              : `${cuenta(bloqueantes, 'conflicto impide', 'conflictos impiden')} publicar`}
           </p>
           <div className="flex gap-1.5 flex-wrap">
             {LISTA_CONFLICTOS.map((c) => {
@@ -81,7 +90,7 @@ export default function PanelConflictos({ resultado, compacto = false }) {
                   onClick={() => setAbierto(abierto === c.id ? null : c.id)}
                   className={`chip ${c.chip} cursor-pointer hover:opacity-80 transition`}
                 >
-                  {c.corto}: {n}
+                  <Icono i={c.icono} /> {c.corto}: {n}
                 </button>
               )
             })}
@@ -101,7 +110,7 @@ export default function PanelConflictos({ resultado, compacto = false }) {
                 onClick={() => setAbierto(abierto === c.id ? null : c.id)}
                 className="w-full flex items-center gap-2.5 px-5 py-2.5 hover:bg-slate-50 transition text-left"
               >
-                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${c.punto}`} />
+                <IconoConflicto c={c} />
                 <span className="font-semibold text-sm text-slate-800 flex-1">
                   {c.nombre}
                 </span>
@@ -109,21 +118,21 @@ export default function PanelConflictos({ resultado, compacto = false }) {
                 {c.bloquea_publicacion && (
                   <span className="chip bg-red-100 text-red-700">Bloquea</span>
                 )}
-                <span className="text-slate-400 text-xs"><Icono i={desplegado ? 'tabler:chevron-down' : 'tabler:chevron-right'} /></span>
+                <span className="text-slate-500 text-xs"><Icono i={desplegado ? 'tabler:chevron-down' : 'tabler:chevron-right'} /></span>
               </button>
 
               {desplegado && (
                 <ul className="px-5 pb-3 space-y-1">
                   {lista.slice(0, compacto ? 5 : 50).map((i, k) => (
                     <li key={k} className="text-xs text-slate-600 flex gap-2 pl-5">
-                      <span className="text-slate-300">•</span>
+                      <span className="text-slate-500">•</span>
                       <span>
                         <b className="text-slate-800">{i.nombre}</b> — {i.detalle}
                       </span>
                     </li>
                   ))}
                   {compacto && lista.length > 5 && (
-                    <li className="text-xs text-slate-400 pl-7">
+                    <li className="text-xs text-slate-500 pl-7">
                       … y {lista.length - 5} más
                     </li>
                   )}

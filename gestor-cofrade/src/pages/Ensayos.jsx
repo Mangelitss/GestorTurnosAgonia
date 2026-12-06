@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  leerEnsayos, archivarEnsayo, reabrirEnsayo, ESTADOS,
+  leerEnsayos, archivarEnsayo, reabrirEnsayo, estadoEnsayo,
 } from '../lib/ensayos'
 import { crearEnsayoCompleto, borrarEnsayoCompleto } from '../lib/sincro'
 import { fechaBonita, diaSemana, hoyISO, leerOpciones } from '../lib/calendario'
@@ -15,6 +15,7 @@ import { P } from '../lib/roles'
 import { useAuth } from '../context/AuthContext'
 import { Page, PageHeader, Cargando, Vacio, Modal, Alerta, Toast } from '../components/ui'
 import Icono from '../components/Icono'
+import { cuenta } from '../lib/plural'
 
 export default function Ensayos() {
   const { puede } = useAuth()
@@ -95,7 +96,7 @@ export default function Ensayos() {
       <PageHeader
         titulo="Ensayos"
         icono="tabler:clipboard-list"
-        subtitulo={`${abiertos.length} abierto(s) · ${archivados.length} archivado(s)`}
+        subtitulo={`${cuenta(abiertos.length, 'abierto', 'abiertos')} · ${archivados.length ? cuenta(archivados.length, 'archivado', 'archivados') : 'ninguno archivado'}`}
       >
         {puedeEditar && (
           <button onClick={() => setModalNuevo(true)} className="btn-oro">
@@ -134,7 +135,7 @@ export default function Ensayos() {
             </h2>
 
             {abiertos.length === 0 ? (
-              <div className="card p-6 text-center text-sm text-slate-400">
+              <div className="card p-6 text-center text-sm text-slate-500">
                 No hay ningún ensayo abierto ahora mismo.
               </div>
             ) : (
@@ -187,7 +188,7 @@ export default function Ensayos() {
 
 function TarjetaEnsayo({ ensayo, puedeEditar, onArchivar, onReabrir, onBorrar }) {
   const archivado = ensayo.estado === 'archivado'
-  const est = ESTADOS[ensayo.estado] || ESTADOS.abierto
+  const est = estadoEnsayo(ensayo)
   const r = ensayo.cuadrante ? resumen(ensayo.cuadrante) : null
   const numAsistentes = ensayo.asistentes?.length || 0
 
@@ -195,7 +196,7 @@ function TarjetaEnsayo({ ensayo, puedeEditar, onArchivar, onReabrir, onBorrar })
     <div className={`card card-viva p-5 ${archivado ? 'opacity-75' : ''}`}>
       <div className="flex items-start justify-between gap-2 mb-3">
         <div className="min-w-0">
-          <p className="text-xs text-slate-400 uppercase tracking-wide">
+          <p className="text-xs text-slate-500 uppercase tracking-wide">
             {diaSemana(ensayo.fecha_iso)}
           </p>
           <h3 className="font-serif text-lg font-bold text-morado">
@@ -205,7 +206,7 @@ function TarjetaEnsayo({ ensayo, puedeEditar, onArchivar, onReabrir, onBorrar })
             {ensayo.hora} · {ensayo.lugar}
           </p>
           {ensayo.evento_id && (
-            <p className="text-[11px] text-slate-400 mt-1 flex items-center gap-1">
+            <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
               <Icono i="tabler:link" /> Unido al calendario
             </p>
           )}
@@ -226,7 +227,7 @@ function TarjetaEnsayo({ ensayo, puedeEditar, onArchivar, onReabrir, onBorrar })
         )}
         {r ? (
           <>
-            <span className="chip bg-oro/20 text-oro-dark">
+            <span className="chip bg-oro/20 text-oro-texto">
               {r.turnos} turno{r.turnos === 1 ? '' : 's'}
             </span>
             {r.libres > 0 && (

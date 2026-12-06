@@ -14,6 +14,7 @@ import {
 } from '../lib/roles'
 import { Page, PageHeader, Cargando, Vacio, Alerta, Toast, Modal } from '../components/ui'
 import Icono from '../components/Icono'
+import { cuenta, plural } from '../lib/plural'
 
 // Genera un codigo del tipo AGON-2026-K3P9
 function generarCodigo() {
@@ -184,7 +185,7 @@ export default function Licencias() {
       <PageHeader
         titulo="Cuadrilleros y Licencias"
         icono="tabler:key"
-        subtitulo={`${usadas.length} registrado(s) · ${libres.length} licencia(s) sin usar · ${quedan} plaza(s) libre(s)`}
+        subtitulo={`${cuenta(usadas.length, 'registrado', 'registrados')} · ${cuenta(libres.length, 'licencia sin usar', 'licencias sin usar')} · ${cuenta(quedan, 'plaza libre', 'plazas libres')}`}
       >
         {esSupremo && (
           <button onClick={() => setModalLimite(true)} className="btn-ghost text-xs">
@@ -220,14 +221,14 @@ export default function Licencias() {
       {/* --- Resumen de roles --- */}
       <div className="escalonar grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
         {Object.values(ROLES).map((r) => {
-          const cuenta = cuadrilleros.filter((c) => (c.rol || ROL_POR_DEFECTO) === r.id).length
+          const cuantos = cuadrilleros.filter((c) => (c.rol || ROL_POR_DEFECTO) === r.id).length
           return (
             <div key={r.id} className="card p-4">
               <div className="flex items-center justify-between mb-2">
                 <span className={`chip ${r.chip}`}>
                   {r.nombre}
                 </span>
-                <span className="font-bold text-lg text-slate-700">{cuenta}</span>
+                <span className="font-bold text-lg text-slate-700">{cuantos}</span>
               </div>
               <p className="text-xs text-slate-500 leading-relaxed">{r.descripcion}</p>
             </div>
@@ -271,7 +272,7 @@ export default function Licencias() {
                         </p>
                         <span className={`chip shrink-0 ${r.chip}`}>{r.nombre}</span>
                       </div>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-slate-500">
                         Creada el {fechaLegible(l.creada)}
                       </p>
                       <div className="flex gap-2 mt-3">
@@ -298,7 +299,7 @@ export default function Licencias() {
             </h2>
 
             {usadas.length === 0 ? (
-              <div className="card p-6 text-center text-sm text-slate-400">
+              <div className="card p-6 text-center text-sm text-slate-500">
                 Todavía no hay ningún cuadrillero registrado.
               </div>
             ) : (
@@ -330,7 +331,7 @@ export default function Licencias() {
                             {c?.nombre && c?.apellidos
                               ? `${c.nombre}, ${c.apellidos}`
                               : l.nombre_cuadrillero || c?.nombre_completo || '—'}
-                            {soyYo && <span className="chip bg-oro/20 text-oro-dark ml-2">Tú</span>}
+                            {soyYo && <span className="chip bg-oro/20 text-oro-texto ml-2">Tú</span>}
                           </td>
                           <td className="px-4 py-3 text-slate-600">
                             {l.email_cuadrillero || c?.email || '—'}
@@ -369,7 +370,7 @@ export default function Licencias() {
                                 )}
                               </div>
                             ) : (
-                              <span className="text-xs text-slate-300">
+                              <span className="text-xs text-slate-500">
                                 {soyYo ? '—' : <><Icono i="tabler:lock" /> Protegido</>}
                               </span>
                             )}
@@ -436,7 +437,7 @@ function ModalNuevaLicencia({ abierto, onCerrar, onCrear, generando, quedan }) {
     <Modal abierto={abierto} onCerrar={onCerrar} titulo="Generar nueva licencia">
       <p className="text-sm text-slate-500 mb-5">
         Elige qué rol tendrá el cuadrillero que active este código.
-        Quedan <b>{quedan}</b> plaza(s) disponible(s).
+        {plural(quedan, 'Queda', 'Quedan')} <b>{quedan}</b> {plural(quedan, 'plaza disponible', 'plazas disponibles')}.
       </p>
 
       <div className="space-y-2.5 mb-6">

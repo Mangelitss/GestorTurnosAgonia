@@ -9,15 +9,26 @@ import Icono from './Icono'
 // --- Cabecera de pagina ---
 export function PageHeader({ titulo, subtitulo, icono, children }) {
   return (
-    <div className="flex items-start justify-between gap-4 mb-6 animate-subir">
-      <div>
+    // Si no caben, las acciones bajan bajo el titulo en lugar de salirse
+    // de la pantalla. En el movil, la accion principal (.btn-oro) va la
+    // primera y a todo el ancho; las secundarias se reparten en filas.
+    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 mb-6 animate-subir">
+      <div className="min-w-0">
         <h1 className="font-serif text-[1.7rem] leading-tight font-bold text-morado flex items-center gap-2.5">
-          {icono && <Icono i={icono} className="text-oro-dark" />}
+          {icono && <Icono i={icono} className="text-oro-texto" />}
           {titulo}
         </h1>
         {subtitulo && <p className="text-slate-500 text-sm mt-1">{subtitulo}</p>}
       </div>
-      {children && <div className="flex items-center gap-2 shrink-0">{children}</div>}
+      {children && (
+        <div
+          className="flex flex-wrap items-center gap-2 max-sm:w-full
+                     max-sm:[&>.btn-oro]:order-first max-sm:[&>.btn-oro]:basis-full
+                     max-sm:[&>.btn-oro]:justify-center"
+        >
+          {children}
+        </div>
+      )}
     </div>
   )
 }
@@ -97,7 +108,7 @@ export function Modal({ abierto, onCerrar, titulo, children, ancho = 'max-w-lg' 
             type="button"
             onClick={onCerrar}
             aria-label="Cerrar"
-            className="text-slate-400 hover:text-slate-700 text-2xl leading-none w-8 h-8
+            className="text-slate-500 hover:text-slate-700 text-2xl leading-none w-8 h-8
                        flex items-center justify-center rounded-lg hover:bg-slate-100 transition
                        hover:rotate-90 duration-300"
           >
@@ -116,6 +127,11 @@ function useCuenta(valor, ms = 800) {
   const [n, setN] = useState(typeof valor === 'number' ? 0 : valor)
   useEffect(() => {
     if (typeof valor !== 'number') { setN(valor); return undefined }
+    // Con "reducir movimiento" la cifra sale ya hecha, sin contar
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setN(valor)
+      return undefined
+    }
     const inicio = performance.now()
     let id
     const paso = (t) => {
@@ -134,7 +150,7 @@ export function StatCard({ icono, valor, etiqueta, color = 'morado', letra = fal
   const mostrado = useCuenta(valor)
   const colores = {
     morado: 'bg-morado/10 text-morado',
-    oro: 'bg-oro/20 text-oro-dark',
+    oro: 'bg-oro/20 text-oro-texto',
     verde: 'bg-emerald-100 text-emerald-700',
     azul: 'bg-sky-100 text-sky-700',
     rojo: 'bg-red-100 text-red-700',

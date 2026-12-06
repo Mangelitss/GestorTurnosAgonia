@@ -78,7 +78,7 @@ export default function ModalOrdenProcesional({
       <div className="grid grid-cols-4 gap-2 mb-5">
         <Dato valor={resumen.total} etiqueta="Tramos" />
         <Dato valor={resumen.trono} etiqueta="Trono" color="morado" />
-        <Dato valor={resumen.cruz} etiqueta="Cruz" color="azul" />
+        <Dato valor={resumen.cruz} etiqueta="Cruz" color="plata" />
         <Dato valor={resumen.descansando} etiqueta="Descansa" color="gris" />
       </div>
 
@@ -95,7 +95,7 @@ export default function ModalOrdenProcesional({
 
       {/* ---- Recorrido tramo a tramo ---- */}
       {orden.length === 0 ? (
-        <p className="text-sm text-slate-400 text-center py-8">
+        <p className="text-sm text-slate-500 text-center py-8">
           Esta procesión todavía no tiene tramos definidos.
         </p>
       ) : (
@@ -108,7 +108,7 @@ export default function ModalOrdenProcesional({
               <div key={o.tramo.id}>
                 {nuevaFase && (
                   <div className="flex items-center gap-2 mt-4 mb-2 first:mt-0">
-                    <span className="text-[10px] font-bold text-oro-dark uppercase tracking-widest">
+                    <span className="text-xs font-bold text-oro-texto uppercase tracking-widest">
                       <Icono i={FASES[o.tramo.fase || 'ida'].icono} />{' '}
                       {FASES[o.tramo.fase || 'ida'].nombre}
                     </span>
@@ -155,12 +155,13 @@ function Dato({ valor, etiqueta, color = 'neutro' }) {
     neutro: 'bg-slate-50 text-slate-700',
     morado: 'bg-morado/10 text-morado',
     azul: 'bg-sky-100 text-sky-800',
+    plata: 'bg-plata-100 text-plata-800',
     gris: 'bg-slate-100 text-slate-500',
   }
   return (
     <div className={`rounded-lg p-3 text-center ${estilos[color]}`}>
       <p className="text-xl font-bold leading-none">{valor}</p>
-      <p className="text-[10px] mt-1 uppercase tracking-wide opacity-70">{etiqueta}</p>
+      <p className="text-xs mt-1 uppercase tracking-wide opacity-70">{etiqueta}</p>
     </div>
   )
 }
@@ -177,12 +178,12 @@ function FilaTramo({ dato, soloLectura, onCambiarRol }) {
           <p className="text-sm font-semibold text-slate-700">
             {tramo.nombre}
             {recorrido && (
-              <span className="font-normal text-slate-400 text-xs ml-2">{recorrido}</span>
+              <span className="font-normal text-slate-500 text-xs ml-2">{recorrido}</span>
             )}
           </p>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-xs text-slate-400">Descansa</span>
+          <span className="text-xs text-slate-500">Descansa</span>
           {soloLectura ? (
             <span className={`chip ${personalizado ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>
               {rol}
@@ -207,7 +208,7 @@ function FilaTramo({ dato, soloLectura, onCambiarRol }) {
       duplicado
         ? 'border-red-300 bg-red-50'
         : partes[0].pieza === 'cruz'
-          ? 'border-sky-200 bg-sky-50/60'
+          ? 'border-plata-200 bg-plata-50/60'
           : 'border-morado/25 bg-morado/5'
     }`}>
       <div className="flex items-center gap-3">
@@ -218,7 +219,7 @@ function FilaTramo({ dato, soloLectura, onCambiarRol }) {
           <p className="text-sm font-semibold text-slate-800">
             {tramo.nombre}
             {recorrido && (
-              <span className="font-normal text-slate-400 text-xs ml-2">{recorrido}</span>
+              <span className="font-normal text-slate-500 text-xs ml-2">{recorrido}</span>
             )}
           </p>
         </div>
@@ -231,12 +232,12 @@ function FilaTramo({ dato, soloLectura, onCambiarRol }) {
         </div>
       </div>
 
-      <p className="text-[11px] text-slate-500 mt-1 ml-5.5 pl-0.5">
+      <p className="text-xs text-slate-500 mt-1 ml-5.5 pl-0.5">
         {partes.map((p) => describirPosicion(p.ref)).join(' · ')}
       </p>
 
       {duplicado && (
-        <p className="text-[11px] text-red-700 font-semibold mt-1 ml-5.5 pl-0.5">
+        <p className="text-xs text-red-700 font-semibold mt-1 ml-5.5 pl-0.5">
           <Icono i="tabler:alert-triangle" /> No puede llevar el trono y la cruz en el mismo tramo.
         </p>
       )}

@@ -68,7 +68,7 @@ export function Cargando({ texto = 'Conectando con la Mayordomía…' }) {
         />
         <Cruz tam={36} className="relative" />
       </div>
-      <p className="font-texto text-[17px] italic text-oro-light/70">{texto}</p>
+      <p className="font-texto text-[17px] italic text-oro-suave">{texto}</p>
     </div>
   )
 }
@@ -77,7 +77,7 @@ export function Aviso({ tipo = 'info', children }) {
   const estilos = {
     info: 'border-oro/40 bg-oro/5 text-crema',
     error: 'border-red-500/50 bg-red-950/50 text-red-100',
-    quieto: 'border-oro/20 bg-morado-dark/50 text-oro-light/80',
+    quieto: 'border-oro/20 bg-morado-dark/50 text-oro-suave',
   }
   return (
     <div className={`animate-subir rounded-sm border px-4 py-3 font-texto text-[16px] leading-snug ${estilos[tipo]}`}>
@@ -91,7 +91,7 @@ export function Vacio({ titulo, texto }) {
     <div className="animate-subir py-14 text-center">
       <Cruz tam={34} className="mx-auto mb-4 text-oro/60" />
       <p className="titulo mb-2 text-[15px]">{titulo}</p>
-      {texto && <p className="prosa mx-auto max-w-md text-oro-light/65">{texto}</p>}
+      {texto && <p className="prosa mx-auto max-w-md text-oro-suave">{texto}</p>}
     </div>
   )
 }
@@ -101,7 +101,7 @@ export function Rotulo({ children }) {
   return (
     <div className="mb-4 flex items-center gap-3">
       <span className="h-px flex-1 origin-right animate-trazar bg-gradient-to-l from-oro/55 to-transparent" />
-      <h2 className="titulo text-center text-[13px]">{children}</h2>
+      <h2 className="titulo text-center text-[14px]">{children}</h2>
       <span className="h-px flex-1 origin-left animate-trazar bg-gradient-to-r from-oro/55 to-transparent" />
     </div>
   )

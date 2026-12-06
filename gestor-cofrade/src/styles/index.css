@@ -11,6 +11,32 @@
     box-sizing: border-box;
   }
   input[type='checkbox'], input[type='radio'] { accent-color: #4F1243; }
+
+  /* Foco del teclado: morado sobre fondo claro, oro sobre el menu
+     y las cabeceras moradas. Solo con teclado, no al pulsar. */
+  :focus-visible {
+    outline: 2px solid #7a1b67;
+    outline-offset: 2px;
+  }
+  aside :focus-visible,
+  .bg-morado :focus-visible,
+  .bg-plata-800 :focus-visible { outline-color: #D1B514; }
+  .input:focus-visible { outline: none; } /* ya tiene su propio anillo */
+
+  ::selection { background: rgba(209, 181, 20, 0.35); color: #2a0a23; }
+}
+
+/* Quien pide menos movimiento en su sistema no ve entradas,
+   rebotes ni contadores: todo aparece ya en su sitio. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @layer components {
@@ -26,7 +52,7 @@
   .btn:active:not(:disabled) { transform: scale(0.96); }
 
   .btn-oro {
-    @apply btn bg-oro text-morado-dark hover:bg-oro-dark hover:text-white shadow-sm hover:shadow-md;
+    @apply btn bg-oro text-morado-dark hover:bg-oro-dark hover:text-morado-dark shadow-sm hover:shadow-md;
   }
   .btn-morado {
     @apply btn bg-morado text-white hover:bg-morado-light shadow-sm hover:shadow-md;

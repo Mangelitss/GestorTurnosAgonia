@@ -54,7 +54,7 @@ export const ROLES = {
     nombre: 'Cuadrillero mayor',
     descripcion: 'Gestiona todo el tercio y puede dar de alta a otros cuadrilleros.',
     color: 'bg-oro text-morado-dark',
-    chip: 'bg-oro/20 text-oro-dark border border-oro/40',
+    chip: 'bg-oro/20 text-oro-texto border border-oro/40',
     nivel: 75,
     permisos: [
       P.CENSO_VER, P.CENSO_EDITAR, P.CENSO_BORRAR, P.CENSO_IMPORTAR, P.CENSO_CAMPOS,

@@ -30,6 +30,7 @@ import SelectorAlgoritmo from './SelectorAlgoritmo'
 import { LeyendaCalor } from './EstadisticasTurno'
 import { Modal, Alerta, Vacio, Segmentado } from './ui'
 import Icono from './Icono'
+import { cuenta, plural } from '../lib/plural'
 
 export default function PestanaTurnos({
   procesion,
@@ -177,10 +178,10 @@ export default function PestanaTurnos({
     const partes = []
     if (avisos.length) {
       const faltan = avisos.reduce((n, a) => n + a.faltan, 0)
-      partes.push(`faltan ${faltan} costalero(s) en ${avisos.map((a) => `Turno ${a.turno}`).join(', ')}`)
+      partes.push(`${plural(faltan, 'falta', 'faltan')} ${cuenta(faltan, 'costalero', 'costaleros')} en ${avisos.map((a) => `Turno ${a.turno}`).join(', ')}`)
     }
-    if (rh.corregidos) partes.push(`${rh.corregidos} hombro(s) corregidos`)
-    if (rh.sinResolver.length) partes.push(`${rh.sinResolver.length} hombro(s) sin resolver`)
+    if (rh.corregidos) partes.push(cuenta(rh.corregidos, 'hombro corregido', 'hombros corregidos'))
+    if (rh.sinResolver.length) partes.push(cuenta(rh.sinResolver.length, 'hombro sin resolver', 'hombros sin resolver'))
 
     const base = pieza === 'cruz'
       ? 'Cruz Guía: cuadrante generado'
@@ -238,7 +239,7 @@ export default function PestanaTurnos({
 
   const aplicarCompletar = () => {
     setCuadrante(vistaCompletar.cuadrante)
-    avisar(`${vistaCompletar.colocados.length} costalero(s) colocados.`)
+    avisar(`${cuenta(vistaCompletar.colocados.length, 'costalero colocado', 'costaleros colocados')}.`)
     setVistaCompletar(null)
   }
 
@@ -257,14 +258,14 @@ export default function PestanaTurnos({
     }
 
     const texto = bloqueados
-      ? `¿Vaciar el Turno ${cuadrante[t].id}?\n\nSe quitarán ${quitables} costalero(s).\n${bloqueados} bloqueado(s) se mantendrán.`
-      : `¿Vaciar el Turno ${cuadrante[t].id}?\n\nSe quitarán ${quitables} costalero(s).`
+      ? `¿Vaciar el Turno ${cuadrante[t].id}?\n\nSe ${plural(quitables, 'quitará', 'quitarán')} ${cuenta(quitables, 'costalero', 'costaleros')}.\n${cuenta(bloqueados, 'bloqueado se mantendrá', 'bloqueados se mantendrán')}.`
+      : `¿Vaciar el Turno ${cuadrante[t].id}?\n\nSe ${plural(quitables, 'quitará', 'quitarán')} ${cuenta(quitables, 'costalero', 'costaleros')}.`
 
     if (!confirm(texto)) return
 
     const r = limpiarTurno(cuadrante, t)
     setCuadrante(r.cuadrante)
-    avisar(`Turno ${cuadrante[t].id} vaciado: ${r.quitados} quitado(s)${r.conservados ? `, ${r.conservados} bloqueado(s) conservado(s)` : ''}.`)
+    avisar(`Turno ${cuadrante[t].id} vaciado: ${cuenta(r.quitados, 'quitado', 'quitados')}${r.conservados ? `, ${cuenta(r.conservados, 'bloqueado conservado', 'bloqueados conservados')}` : ''}.`)
   }
 
   // --- Rellenar con repetidores (solo trono) ---
@@ -273,7 +274,7 @@ export default function PestanaTurnos({
     const r = rellenarConRepetidores(cuadrante, censoPorId)
     if (!r.metidos) return avisar('No hay repetidores disponibles para los huecos.', 'error')
     setCuadrante(r.cuadrante)
-    avisar(`${r.metidos} repetidor(es) colocados.`)
+    avisar(`${cuenta(r.metidos, 'repetidor colocado', 'repetidores colocados')}.`)
   }
 
   // --- Comprobar y corregir hombros a mano ---
@@ -288,7 +289,7 @@ export default function PestanaTurnos({
     if (r.corregidos) setCuadrante(r.cuadrante)
 
     const partes = []
-    if (r.corregidos) partes.push(`${r.corregidos} corregido(s)`)
+    if (r.corregidos) partes.push(cuenta(r.corregidos, 'corregido', 'corregidos'))
     if (r.sinResolver.length) partes.push(`${r.sinResolver.length} sin resolver`)
 
     avisar(
@@ -312,7 +313,7 @@ export default function PestanaTurnos({
     const r = rellenarCruz(cuadrante, pool)
     if (r.error) return avisar(r.error, 'error')
     setCuadrante(r.cuadrante)
-    avisar(`${r.metidos} costalero(s) añadidos a la cruz.`)
+    avisar(`${cuenta(r.metidos, 'costalero añadido', 'costaleros añadidos')} a la cruz.`)
   }
 
   // =============================================================
@@ -338,7 +339,7 @@ export default function PestanaTurnos({
                 <>
                   <span className={`w-2 h-2 rounded-full ${info.punto}`} />
                   {info.nombre}
-                  <span className="text-xs text-slate-400">({n})</span>
+                  <span className="text-xs text-slate-500">({n})</span>
                 </>
               ),
             }
@@ -347,19 +348,19 @@ export default function PestanaTurnos({
       )}
 
       {/* ---- Barra de control ---- */}
-      <div className="card p-4 flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-3 text-sm flex-wrap">
+      <div className="card divide-y divide-slate-100">
+        <div className="flex items-center gap-3 text-sm flex-wrap px-4 py-3">
           <span className={`chip ${PIEZAS[pieza].chip}`}>
-            {candidatos.length} disponible(s) en el censo
+            {cuenta(candidatos.length, 'disponible', 'disponibles')} en el censo
           </span>
           {stats && (
             <>
               <span className="text-slate-500">
-                {stats.turnos} turno(s) · {stats.ocupadas}/{stats.plazas} plazas
+                {cuenta(stats.turnos, 'turno', 'turnos')} · {stats.ocupadas}/{stats.plazas} plazas
               </span>
               {stats.libres > 0 && (
                 <span className="chip bg-amber-100 text-amber-800">
-                  {stats.libres} hueco(s)
+                  {cuenta(stats.libres, 'hueco', 'huecos')}
                 </span>
               )}
               {stats.bloqueadas > 0 && (
@@ -367,27 +368,28 @@ export default function PestanaTurnos({
               )}
               {statsHombro?.mal > 0 && (
                 <span className="chip bg-red-100 text-red-700 animate-pulse-fast">
-                  <Icono i="tabler:alert-triangle" /> {statsHombro.mal} hombro(s) mal
+                  <Icono i="tabler:alert-triangle" /> {cuenta(statsHombro.mal, 'hombro mal', 'hombros mal')}
                 </span>
               )}
             </>
           )}
         </div>
 
-        <div className="flex gap-2 flex-wrap">
+        {/* Herramientas en grupos: ver · ajustar · turnos · generar */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
           {cuadrante && (
             <button
               onClick={() => setMapaCalor((m) => !m)}
-              className={mapaCalor ? 'btn-oro text-xs' : 'btn-ghost text-xs'}
+              aria-pressed={mapaCalor}
+              className={`${mapaCalor ? 'btn-oro' : 'btn-ghost'} text-xs`}
               title="Colorea a cada costalero según los kilos que soporta"
             >
-              {mapaCalor ? <><Icono i="tabler:flame" /> Mapa de peso: ON</> : <><Icono i="tabler:flame-off" /> Mapa de peso</>}
+              <Icono i={mapaCalor ? 'tabler:flame' : 'tabler:flame-off'} /> Mapa de peso
             </button>
           )}
 
-          {!soloLectura && (
-            <>
-            {cuadrante && (
+          {!soloLectura && cuadrante && (
+            <div className="flex flex-wrap items-center gap-2 sm:border-l sm:border-slate-200 sm:pl-3">
               <button
                 onClick={revisarHombros}
                 className="btn-ghost text-xs"
@@ -395,48 +397,61 @@ export default function PestanaTurnos({
               >
                 <Icono i="tabler:barbell" /> Comprobar hombros
               </button>
-            )}
-            {cuadrante && pieza === 'trono' && stats.libres > 0 && (
-              <button onClick={meterRepetidores} className="btn-ghost text-xs">
-                <Icono i="tabler:repeat" /> Rellenar con repetidores
-              </button>
-            )}
-            {cuadrante && pieza === 'cruz' && stats.libres > 0 && (
+              {pieza === 'trono' && stats.libres > 0 && (
+                <button onClick={meterRepetidores} className="btn-ghost text-xs">
+                  <Icono i="tabler:repeat" /> Rellenar con repetidores
+                </button>
+              )}
+              {pieza === 'cruz' && stats.libres > 0 && (
+                <button
+                  onClick={completarCruz}
+                  className="btn-ghost text-xs"
+                  title={`${paraRellenarCruz.titulares.length} de cruz sin colocar · ${paraRellenarCruz.sueltos.length} fuera del trono`}
+                >
+                  <Icono i="tabler:cross-filled" /> Rellenar cruz ({paraRellenarCruz.todos.length})
+                </button>
+              )}
+            </div>
+          )}
+
+          {!soloLectura && cuadrante && (
+            <div
+              role="group"
+              aria-label="Número de turnos"
+              className="flex items-center gap-1 sm:border-l sm:border-slate-200 sm:pl-3"
+            >
+              <span className="mr-1 text-xs font-semibold text-slate-600">Turnos</span>
               <button
-                onClick={completarCruz}
-                className="btn-ghost text-xs"
-                title={`${paraRellenarCruz.titulares.length} de cruz sin colocar · ${paraRellenarCruz.sueltos.length} fuera del trono`}
+                onClick={() => aplicar(quitarTurno(cuadrante))}
+                className="btn-ghost h-9 w-9 justify-center !p-0"
+                aria-label="Quitar el último turno"
+                title="Quitar el último turno"
               >
-                <Icono i="tabler:cross-filled" /> Rellenar cruz ({paraRellenarCruz.todos.length})
+                <Icono i="tabler:minus" />
               </button>
-            )}
-            {cuadrante && (
-              <>
-                <button
-                  onClick={() => setCuadrante(anadirTurno(
-                    cuadrante,
-                    pieza === 'cruz' ? configCruz() : configPorDefecto(),
-                    pieza
-                  ))}
-                  className="btn-ghost text-xs"
-                >
-                  + Turno
-                </button>
-                <button
-                  onClick={() => aplicar(quitarTurno(cuadrante))}
-                  className="btn-ghost text-xs"
-                >
-                  − Turno
-                </button>
-              </>
-            )}
+              <span className="w-6 text-center text-sm font-bold tabular-nums text-slate-800">{cuadrante.length}</span>
+              <button
+                onClick={() => setCuadrante(anadirTurno(
+                  cuadrante,
+                  pieza === 'cruz' ? configCruz() : configPorDefecto(),
+                  pieza
+                ))}
+                className="btn-ghost h-9 w-9 justify-center !p-0"
+                aria-label="Añadir un turno"
+                title="Añadir un turno"
+              >
+                <Icono i="tabler:plus" />
+              </button>
+            </div>
+          )}
+
+          {!soloLectura && (
             <button
               onClick={() => setModalGenerar(pieza)}
-              className="btn-morado text-xs"
+              className="btn-morado ml-auto text-xs"
             >
               {cuadrante ? <><Icono i="tabler:refresh" /> Regenerar</> : <><Icono i="tabler:settings" /> Generar turnos</>}
             </button>
-            </>
           )}
         </div>
       </div>
@@ -445,7 +460,7 @@ export default function PestanaTurnos({
       {mapaCalor && cuadrante && (
         <div className="card p-3">
           <LeyendaCalor stats={estadisticasTurno(cuadrante[0], pieza)} />
-          <p className="text-[11px] text-slate-500 mt-2">
+          <p className="text-xs text-slate-500 mt-2">
             La vara flexiona unos {FLEXION_VARA_CM} cm. Quien esté por debajo de esa
             diferencia respecto al más alto de su vara no llega a tocarla.
           </p>
@@ -706,7 +721,7 @@ function ModalGenerar({
 
         {capacidad > numCandidatos && (
           <Alerta tipo="aviso">
-            Faltan <b>{capacidad - numCandidatos}</b> costalero(s) para llenar todos los turnos.
+            {plural(capacidad - numCandidatos, 'Falta', 'Faltan')} <b>{capacidad - numCandidatos}</b> {plural(capacidad - numCandidatos, 'costalero', 'costaleros')} para llenar todos los turnos.
             {pieza === 'trono'
               ? ' Se completarán con los más bajos del turno anterior, marcados con (R).'
               : ' Quedarán huecos libres que podrás rellenar a mano.'}
@@ -759,7 +774,7 @@ function ModalRellenarHueco({ hueco, censo, yaColocados, onCerrar, onElegir }) {
 
       <div className="space-y-1 max-h-80 overflow-y-auto">
         {lista.length === 0 ? (
-          <p className="text-sm text-slate-400 text-center py-8">Sin resultados.</p>
+          <p className="text-sm text-slate-500 text-center py-8">Sin resultados.</p>
         ) : (
           lista.map((c) => {
             const puesto = yaColocados.has(c.id)
@@ -774,7 +789,7 @@ function ModalRellenarHueco({ hueco, censo, yaColocados, onCerrar, onElegir }) {
                 {puesto && (
                   <span className="chip bg-amber-100 text-amber-800 shrink-0">Ya colocado</span>
                 )}
-                <span className="text-xs text-slate-400 shrink-0">{c.altura} cm</span>
+                <span className="text-xs text-slate-500 shrink-0">{c.altura} cm</span>
               </button>
             )
           })

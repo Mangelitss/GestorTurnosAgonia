@@ -14,6 +14,7 @@ import { pdfProcesion } from '../lib/pdf'
 import PanelConflictos, { LeyendaConflictos, LeyendaPiezas } from './PanelConflictos'
 import { Alerta, Modal } from './ui'
 import Icono from './Icono'
+import { cuenta } from '../lib/plural'
 
 export default function PestanaPublicar({
   procesion,
@@ -49,7 +50,7 @@ export default function PestanaPublicar({
       texto: tramos.length === 0
         ? 'No hay ningún tramo definido'
         : sinTurno.length > 0
-          ? `${sinTurno.length} tramo(s) sin turno de trono`
+          ? `${cuenta(sinTurno.length, 'tramo', 'tramos')} sin turno de trono`
           : 'Todos los tramos tienen turno asignado',
     })
 
@@ -57,7 +58,7 @@ export default function PestanaPublicar({
       ok: conflictos?.puedePublicar,
       texto: conflictos?.puedePublicar
         ? 'No hay conflictos rojos sin resolver'
-        : `${conflictos?.bloqueantes || 0} conflicto(s) rojo(s) sin resolver`,
+        : `${cuenta(conflictos?.bloqueantes || 0, 'conflicto rojo', 'conflictos rojos')} sin resolver`,
       critico: true,
     })
 
@@ -160,7 +161,7 @@ export default function PestanaPublicar({
         </div>
 
         {tramos.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm text-slate-400">
+          <p className="px-5 py-8 text-center text-sm text-slate-500">
             No hay tramos definidos.
           </p>
         ) : (
@@ -169,13 +170,13 @@ export default function PestanaPublicar({
               <div key={t.id} className="px-5 py-4">
                 <div className="flex items-center gap-2 mb-2 flex-wrap">
                   <span className="w-6 h-6 rounded-full bg-morado/10 text-morado
-                                   flex items-center justify-center text-[11px] font-bold shrink-0">
+                                   flex items-center justify-center text-xs font-bold shrink-0">
                     {i + 1}
                   </span>
                   <span className="font-semibold text-sm text-slate-800">
                     {t.nombre}
                   </span>
-                  <span className="text-xs text-slate-400">
+                  <span className="text-xs text-slate-500">
                     {t.desde || '—'} → {t.hasta || '—'}
                   </span>
                   <span className={`chip ${PIEZAS.trono.chip}`}>Trono {t.turno_trono || '—'}</span>
@@ -284,7 +285,7 @@ function ModalCostaleros({ abierto, procesion, conflictos, soloLectura, onCerrar
 
       <div className="space-y-3">
         {visibles.length === 0 ? (
-          <p className="text-sm text-slate-400 text-center py-8">
+          <p className="text-sm text-slate-500 text-center py-8">
             {fichas.length === 0
               ? 'Todavía no hay nadie asignado a ningún tramo.'
               : 'Sin resultados.'}
@@ -309,7 +310,7 @@ function ModalCostaleros({ abierto, procesion, conflictos, soloLectura, onCerrar
                     <span className={`w-2 h-2 rounded-full shrink-0 mt-1 ${
                       !o.carga ? 'bg-slate-300' : PIEZAS[o.partes[0].pieza].punto
                     }`} />
-                    <span className={o.carga ? 'text-slate-700' : 'text-slate-400'}>
+                    <span className={o.carga ? 'text-slate-700' : 'text-slate-500'}>
                       <b className={o.carga ? 'text-slate-800' : 'text-slate-500'}>
                         {o.tramo.nombre}
                       </b>
@@ -318,7 +319,7 @@ function ModalCostaleros({ abierto, procesion, conflictos, soloLectura, onCerrar
                         ? o.partes.map((p) => `Turno ${p.turno} (${PIEZAS[p.pieza].nombre})`).join(' + ')
                         : `Descansa (${o.rol})`}
                       {o.recorrido && (
-                        <span className="text-slate-400"> · {o.recorrido}</span>
+                        <span className="text-slate-500"> · {o.recorrido}</span>
                       )}
                     </span>
                   </li>
