@@ -10,7 +10,6 @@ import { cargaPorCostalero, describirPosicion, ordenProcesional } from '../lib/c
 import { ocupantes } from '../lib/cuadrante'
 import { PIEZAS, CONFLICTOS } from '../lib/constantes'
 import { normalizar } from '../lib/censo'
-import { pdfProcesion } from '../lib/pdf'
 import PanelConflictos, { LeyendaConflictos, LeyendaPiezas } from './PanelConflictos'
 import { Alerta, Modal } from './ui'
 import Icono from './Icono'
@@ -84,16 +83,13 @@ export default function PestanaPublicar({
             </p>
           </div>
 
-          <button onClick={() => pdfProcesion(procesion)} className="btn-ghost text-sm">
-            <Icono i="tabler:file-type-pdf" /> Descargar PDF
-          </button>
         </div>
       </div>
 
       <Alerta tipo="info">
-        Aquí se revisa el cuadrante y se preparan los textos. Para sacarlo en la web
-        de costaleros, con la hora de citación y los avisos, ve a{' '}
-        <Link to="/publicacion" className="font-semibold underline">Web costaleros</Link>.
+        Aquí se revisa el cuadrante y se preparan los textos. Para generar el informe en PDF
+        o sacarlo en la web de costaleros, con la hora de citación y los avisos, ve a{' '}
+        <Link to="/publicacion" className="font-semibold underline">Publicación</Link>.
       </Alerta>
 
       {/* ---- Revisiones ---- */}

@@ -232,9 +232,32 @@ export async function asegurarProcesionesDelAnio(lista, anio = new Date().getFul
   return { creadas: faltan.length, tipos: faltan }
 }
 
-// ¿Es una procesion de un año anterior? (va al archivo)
+// ¿Esta en el archivo?
+//   - Si el cuadrillero la ha archivado o reabierto, manda eso.
+//   - Si nunca se ha tocado, las de años anteriores van al archivo.
 export function esArchivada(procesion, anio = new Date().getFullYear()) {
-  return Number(procesion.anio) < Number(anio)
+  if (typeof procesion?.archivada === 'boolean') return procesion.archivada
+  return Number(procesion?.anio) < Number(anio)
+}
+
+// Archivar la quita tambien de la web: lo archivado no se publica.
+// Quien llame debe regenerar la web si estaba publicada.
+export async function archivarProcesion(id) {
+  await updateDoc(doc(db, COL.PROCESIONES, id), {
+    archivada: true,
+    archivada_en: serverTimestamp(),
+    publicado: false,
+    estado: 'borrador',
+    actualizado: serverTimestamp(),
+  })
+}
+
+export async function reabrirProcesion(id) {
+  await updateDoc(doc(db, COL.PROCESIONES, id), {
+    archivada: false,
+    archivada_en: null,
+    actualizado: serverTimestamp(),
+  })
 }
 
 // Separa el listado en las del año en curso y el archivo historico
