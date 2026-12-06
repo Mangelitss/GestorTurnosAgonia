@@ -21,7 +21,7 @@ const MENU = [
   { to: '/procesiones', label: 'Procesiones', icono: 'tabler:cross', permiso: P.PROC_VER },
   { to: '/ensayos', label: 'Ensayos', icono: 'tabler:clipboard-list', permiso: P.ENSAYOS_VER },
   { to: '/calendario', label: 'Calendario', icono: 'tabler:calendar', permiso: P.CAL_VER },
-  { to: '/publicacion', label: 'Web costaleros', icono: 'tabler:world', permiso: P.PROC_PUBLICAR },
+  { to: '/publicacion', label: 'Publicación', icono: 'tabler:world-upload', permiso: P.PROC_PUBLICAR },
   { to: '/licencias', label: 'Cuadrilleros', icono: 'tabler:key', permiso: P.LIC_VER },
 ]
 

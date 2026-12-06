@@ -1,14 +1,16 @@
 // =============================================================
 //  DETALLE DE UNA PROCESION
-//  Pestañas:  Tramos · Turnos · Publicar
+//  Pestañas:  Tramos · Turnos · Revisión
+//  El PDF y la publicación están en el módulo Publicación.
 // =============================================================
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   leerProcesion, leerProcesiones, guardarProcesion, indexarCenso, esArchivada,
-  validarNombreEditado,
+  validarNombreEditado, archivarProcesion, reabrirProcesion,
 } from '../lib/procesiones'
+import { regenerarPortal } from '../lib/publicacion'
 import { leerCenso } from '../lib/censo'
 import { detectarConflictos } from '../lib/conflictos'
 import { TIPOS_PROCESION, estadoPublicacion } from '../lib/constantes'
@@ -82,7 +84,8 @@ export default function ProcesionDetalle() {
     id,
     coleccion: COL.PROCESIONES,
     usuario: { uid: perfil?.id, nombre: nombreConComa(perfil) },
-    puedeEditar: puede(P.PROC_EDITAR),
+    // Archivada = solo lectura, como los ensayos
+    puedeEditar: puede(P.PROC_EDITAR) && !!procesion && !esArchivada(procesion),
     datos: procesion,
     setDatos: setProcesion,
     guardarEnServidor,
@@ -104,8 +107,35 @@ export default function ProcesionDetalle() {
     [procesion, censoPorId]
   )
 
+  // --- Archivar / reabrir ---
+  const cambiarArchivo = async () => {
+    const usuario = nombreConComa(perfil) || null
+    try {
+      if (esArchivada(procesion)) {
+        if (!confirm('¿Reabrir esta procesión para seguir editándola?')) return
+        await reabrirProcesion(id)
+        setProcesion((p) => ({ ...p, archivada: false }))
+        avisar('Procesión reabierta.')
+      } else {
+        if (sinGuardar) await guardarAhora()
+        const aviso = procesion.publicado
+          ? '¿Archivar esta procesión?\n\nSe retirará de la web de costaleros y no se podrá editar. Podrás reabrirla cuando quieras.'
+          : '¿Archivar esta procesión?\n\nNo se podrá editar ni publicar. Podrás reabrirla cuando quieras.'
+        if (!confirm(aviso)) return
+        await archivarProcesion(id)
+        if (procesion.publicado) await regenerarPortal(usuario)
+        setProcesion((p) => ({ ...p, archivada: true, publicado: false, estado: 'borrador' }))
+        avisar(procesion.publicado ? 'Procesión archivada y retirada de la web.' : 'Procesión archivada.')
+      }
+    } catch (e) {
+      console.error(e)
+      avisar('No se ha podido completar.', 'error')
+    }
+  }
+
   if (cargando) return <Page><Cargando texto="Cargando procesión…" /></Page>
   if (!procesion) return null
+  const archivada = esArchivada(procesion)
 
   const tipo = TIPOS_PROCESION[procesion.tipo] || TIPOS_PROCESION.extraordinaria
   const estado = estadoPublicacion(procesion)
@@ -122,7 +152,9 @@ export default function ProcesionDetalle() {
           <h1 className="font-serif text-2xl font-bold text-morado flex items-center gap-3 flex-wrap">
             <Icono i={tipo.icono} className={esLetra ? 'font-serif' : ''} />
             {procesion.nombre}
-            <span className={`chip ${estado.chip}`}>{estado.nombre}</span>
+            {archivada
+              ? <span className="chip bg-slate-100 text-slate-600 border border-slate-300">Archivada</span>
+              : <span className={`chip ${estado.chip}`}>{estado.nombre}</span>}
           </h1>
           <p className="text-slate-500 text-sm mt-1 flex items-center gap-3 flex-wrap">
             {tipo.nombre} · {procesion.anio}
@@ -148,7 +180,7 @@ export default function ProcesionDetalle() {
           />
           {conflictos && conflictos.total > 0 && (
             <button
-              onClick={() => setPestana('publicar')}
+              onClick={() => setPestana('revision')}
               className={`chip cursor-pointer ${
                 conflictos.puedePublicar
                   ? 'bg-amber-100 text-amber-800 border border-amber-300'
@@ -158,6 +190,13 @@ export default function ProcesionDetalle() {
               {conflictos.puedePublicar
                 ? cuenta(conflictos.total, 'aviso', 'avisos')
                 : cuenta(conflictos.bloqueantes, 'conflicto', 'conflictos')}
+            </button>
+          )}
+          {puede(P.PROC_EDITAR) && (
+            <button onClick={cambiarArchivo} className="btn-ghost text-xs">
+              {archivada
+                ? <><Icono i="tabler:lock-open" /> Reabrir</>
+                : <><Icono i="tabler:archive" /> Archivar</>}
             </button>
           )}
         </div>
@@ -177,12 +216,11 @@ export default function ProcesionDetalle() {
       />
 
       {/* ---------- AVISO DE ARCHIVADA ---------- */}
-      {esArchivada(procesion) && (
+      {archivada && (
         <div className="mb-5">
           <Alerta tipo="aviso">
-            Esta procesión es de <b>{procesion.anio}</b> y está en el archivo.
-            Puedes consultarla y duplicarla para reutilizar su recorrido y tramos.
-            Si la modificas, estarás cambiando un histórico.
+            Esta procesión está <b>archivada</b>: no se puede editar ni publicar.
+            Pulsa «Reabrir» si necesitas seguir trabajando en ella.
           </Alerta>
         </div>
       )}

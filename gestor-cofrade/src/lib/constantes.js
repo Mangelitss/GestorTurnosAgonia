@@ -250,7 +250,7 @@ export const ESTADOS_PROCESION = {
 }
 
 // Estado que se enseña en TODAS las pantallas (Inicio, Procesiones,
-// detalle y Web costaleros), con las mismas palabras y colores.
+// detalle y Publicación), con las mismas palabras y colores.
 // Manda "publicado", que es lo que de verdad lee la web publica.
 // masculino: para los ensayos ("Publicado").
 export function estadoPublicacion(item, masculino = false) {

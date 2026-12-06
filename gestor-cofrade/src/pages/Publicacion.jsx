@@ -1,10 +1,14 @@
 // =============================================================
-//  MODULO DE PUBLICACION — WEB DE COSTALEROS
+//  MODULO DE PUBLICACION
 //
 //  Desde aqui el cuadrillero decide:
-//    - si la web se ve o no (interruptor general)
+//    - si la web de costaleros se ve o no (interruptor general)
 //    - con que codigo se entra
 //    - que procesiones salen, y su informacion
+//    - y genera el informe en PDF de cada procesion
+//
+//  Solo aparecen las procesiones sin archivar: lo archivado
+//  no se publica.
 //
 //  Los ensayos ya no se publican: solo se trabajan en el panel.
 //
@@ -28,6 +32,7 @@ import { detectarConflictos } from '../lib/conflictos'
 import { TIPOS_PROCESION, estadoPublicacion } from '../lib/constantes'
 import { fechaBonitaConAnio } from '../lib/calendario'
 import { COL } from '../lib/firebase'
+import { pdfProcesion } from '../lib/pdf'
 import { P } from '../lib/roles'
 import { useAuth, nombreConComa } from '../context/AuthContext'
 import { Page, PageHeader, Cargando, Modal, Alerta, Toast } from '../components/ui'
@@ -48,7 +53,6 @@ export default function Publicacion() {
 
   const [modalCodigo, setModalCodigo] = useState(false)
   const [editandoInfo, setEditandoInfo] = useState(null)   // { clase, item }
-  const [verArchivo, setVerArchivo] = useState(false)
 
   const avisar = (mensaje, tipo = 'exito') => setToast({ mensaje, tipo })
 
@@ -101,21 +105,22 @@ export default function Publicacion() {
   }), [procesiones, censoPorId, cfg])
 
 
-  const anio = new Date().getFullYear()
-  const procActuales = filasProc.filter((f) => !esArchivada(f.item, anio) || f.item.publicado)
-  const procArchivo = filasProc.filter((f) => esArchivada(f.item, anio) && !f.item.publicado)
+  // Solo las abiertas. Una archivada que siga publicada (de antes de
+  // poder archivar) se deja ver, pero solo para retirarla.
+  const procActuales = filasProc.filter((f) => !esArchivada(f.item) || f.item.publicado)
+  const nArchivadas = filasProc.length - procActuales.length
 
   const publicadas = filasProc.filter((f) => f.item.publicado)
   const hayPendientes = publicadas.some((f) => f.pendiente)
 
-  if (cargando) return <Page><Cargando texto="Cargando la web de costaleros…" /></Page>
+  if (cargando) return <Page><Cargando texto="Cargando la publicación…" /></Page>
 
   return (
     <Page>
       <PageHeader
-        titulo="Web de costaleros"
-        icono="tabler:world"
-        subtitulo="Lo que ven los costaleros con el código de acceso. Sin cuenta ni contraseña."
+        titulo="Publicación"
+        icono="tabler:world-upload"
+        subtitulo="El informe en PDF de cada procesión y lo que ven los costaleros en su web, con el código de acceso."
       >
         <a href={cfg?.url_web} target="_blank" rel="noopener noreferrer" className="btn-oro">
           <Icono i="tabler:external-link" /> Abrir la web
@@ -158,7 +163,7 @@ export default function Publicacion() {
         ayuda="Solo puede haber publicada una de Miércoles y una de Viernes. Las extraordinarias, las que quieras."
       >
         {procActuales.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm text-slate-500">No hay procesiones este año.</p>
+          <p className="px-5 py-8 text-center text-sm text-slate-500">No hay procesiones abiertas.</p>
         ) : procActuales.map((f) => (
           <FilaPublicable
             key={f.item.id}
@@ -172,7 +177,9 @@ export default function Publicacion() {
             reemplaza={reemplazada(f.item, procesiones)}
             puedePublicar={puedePublicar}
             ocupado={ocupado}
+            archivada={esArchivada(f.item)}
             onInfo={() => setEditandoInfo({ clase: 'procesion', item: f.item })}
+            onInforme={() => pdfProcesion(f.item)}
             onMarcar={(si) => hacer(async () => {
               await marcarProcesion(f.item, si, procesiones)
               await regenerarPortal(usuario)
@@ -180,33 +187,13 @@ export default function Publicacion() {
           />
         ))}
 
-        {procArchivo.length > 0 && (
-          <div className="px-5 py-3 bg-slate-50">
-            <button
-              onClick={() => setVerArchivo(!verArchivo)}
-              className="text-xs font-semibold text-slate-500 hover:text-morado"
-            >
-              <Icono i={verArchivo ? 'tabler:chevron-down' : 'tabler:chevron-right'} /> Años anteriores ({procArchivo.length})
-            </button>
-          </div>
+        {nArchivadas > 0 && (
+          <p className="px-5 py-3 bg-slate-50 text-xs text-slate-500">
+            <Icono i="tabler:archive" /> {cuenta(nArchivadas, 'procesión archivada no aparece', 'procesiones archivadas no aparecen')} aquí.
+            Para publicar una, reábrela desde{' '}
+            <Link to="/procesiones" className="font-semibold text-morado hover:underline">Procesiones</Link>.
+          </p>
         )}
-        {verArchivo && procArchivo.map((f) => (
-          <FilaPublicable
-            key={f.item.id}
-            fila={f}
-            titulo={f.item.nombre}
-            subtitulo={TIPOS_PROCESION[f.item.tipo]?.nombre}
-            enlace={`/procesiones/${f.item.id}`}
-            reemplaza={reemplazada(f.item, procesiones)}
-            puedePublicar={puedePublicar}
-            ocupado={ocupado}
-            onInfo={() => setEditandoInfo({ clase: 'procesion', item: f.item })}
-            onMarcar={(si) => hacer(async () => {
-              await marcarProcesion(f.item, si, procesiones)
-              await regenerarPortal(usuario)
-            }, si ? 'Procesión publicada.' : 'Procesión retirada de la web.')}
-          />
-        ))}
       </Seccion>
 
       <ModalCodigo
@@ -439,7 +426,7 @@ function Seccion({ titulo, ayuda, children }) {
 }
 
 function FilaPublicable({
-  fila, titulo, subtitulo, enlace, reemplaza, puedePublicar, ocupado, onInfo, onMarcar,
+  fila, titulo, subtitulo, enlace, reemplaza, puedePublicar, ocupado, archivada, onInfo, onInforme, onMarcar,
 }) {
   const { item, problemas, pendiente } = fila
   const publicada = !!item.publicado
@@ -461,6 +448,9 @@ function FilaPublicable({
           <span className={`chip ${estadoPublicacion(item, esEnsayo).chip}`}>
             {estadoPublicacion(item, esEnsayo).nombre}
           </span>
+          {archivada && (
+            <span className="chip bg-slate-100 text-slate-600 border border-slate-300">Archivada</span>
+          )}
           {pendiente && (
             <span className="chip bg-amber-100 text-amber-800 border border-amber-300">Cambios sin subir</span>
           )}
@@ -474,6 +464,9 @@ function FilaPublicable({
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
+        <button onClick={onInforme} className="btn-ghost text-xs py-2" title="Descargar el informe en PDF">
+          <Icono i="tabler:file-type-pdf" /> Informe
+        </button>
         <button onClick={onInfo} className="btn-ghost text-xs py-2">
           <Icono i="tabler:info-circle" /> Información
         </button>
@@ -482,7 +475,7 @@ function FilaPublicable({
             <button onClick={() => onMarcar(false)} disabled={ocupado} className="btn-ghost text-xs py-2">
               Retirar
             </button>
-          ) : (
+          ) : !archivada && (
             <button
               onClick={publicar}
               disabled={ocupado || bloqueada}

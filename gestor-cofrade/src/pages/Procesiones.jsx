@@ -8,18 +8,19 @@ import {
   leerProcesiones, crearProcesion, borrarProcesion,
   procesionVacia, duplicarEstructura,
   asegurarProcesionesDelAnio, marcarBorrada, separarPorAnio, TIPOS_AUTOMATICOS,
-  existeMismoDia, validarNombrePersonalizado,
+  existeMismoDia, validarNombrePersonalizado, archivarProcesion, reabrirProcesion,
 } from '../lib/procesiones'
+import { regenerarPortal } from '../lib/publicacion'
 import { TIPOS_PROCESION, PRESETS_PROCESION, estadoPublicacion } from '../lib/constantes'
 import { ocupantes } from '../lib/cuadrante'
 import { P } from '../lib/roles'
-import { useAuth } from '../context/AuthContext'
+import { useAuth, nombreConComa } from '../context/AuthContext'
 import { Page, PageHeader, Cargando, Vacio, Modal, Alerta, Toast } from '../components/ui'
 import Icono from '../components/Icono'
 import { cuenta } from '../lib/plural'
 
 export default function Procesiones() {
-  const { puede } = useAuth()
+  const { puede, perfil } = useAuth()
   const puedeEditar = puede(P.PROC_EDITAR)
   const puedeBorrar = puede(P.PROC_BORRAR)
   const navigate = useNavigate()
@@ -103,6 +104,30 @@ export default function Procesiones() {
     }
   }
 
+  const archivar = async (p) => {
+    const aviso = p.publicado
+      ? `¿Archivar "${p.nombre}"?\n\nSe retirará de la web de costaleros. Podrás reabrirla cuando quieras.`
+      : `¿Archivar "${p.nombre}"?\n\nQuedará guardada y podrás reabrirla cuando quieras.`
+    if (!confirm(aviso)) return
+    try {
+      await archivarProcesion(p.id)
+      if (p.publicado) await regenerarPortal(nombreConComa(perfil) || null)
+      avisar(p.publicado ? 'Procesión archivada y retirada de la web.' : 'Procesión archivada.')
+      recargar()
+    } catch (e) {
+      console.error(e)
+      avisar('No se ha podido archivar.', 'error')
+    }
+  }
+
+  const reabrir = async (p) => {
+    try {
+      await reabrirProcesion(p.id)
+      avisar('Procesión reabierta.')
+      recargar()
+    } catch { avisar('No se ha podido reabrir.', 'error') }
+  }
+
   const eliminar = async (p) => {
     const esAutomatica =
       TIPOS_AUTOMATICOS.includes(p.tipo) && Number(p.anio) === anioActual
@@ -176,6 +201,7 @@ export default function Procesiones() {
                     puedeEditar={puedeEditar}
                     puedeBorrar={puedeBorrar}
                     onDuplicar={() => setDuplicando(p)}
+                    onArchivar={() => archivar(p)}
                     onBorrar={() => eliminar(p)}
                   />
                 ))}
@@ -185,7 +211,7 @@ export default function Procesiones() {
 
           {porAnio.length === 0 && (
             <div className="card p-8 text-center text-sm text-slate-500">
-              No hay procesiones de {anioActual}.
+              No hay procesiones abiertas. Las archivadas están más abajo.
             </div>
           )}
 
@@ -197,7 +223,7 @@ export default function Procesiones() {
                 className="w-full flex items-center gap-3 mb-3 text-left group"
               >
                 <span className="font-serif text-lg font-bold text-slate-500 group-hover:text-morado transition">
-                  <Icono i="tabler:folder" /> Procesiones anteriores
+                  <Icono i="tabler:archive" /> Archivadas
                 </span>
                 <span className="chip bg-slate-100 text-slate-600">{archivo.length}</span>
                 <span className="flex-1 h-px bg-slate-200" />
@@ -209,8 +235,8 @@ export default function Procesiones() {
               {archivoAbierto && (
                 <div className="space-y-6 animate-subir">
                   <p className="text-xs text-slate-500 bg-slate-50 rounded-lg px-4 py-2.5">
-                    <Icono i="tabler:info-circle" /> Procesiones de años pasados. Puedes consultarlas, duplicarlas
-                    para reutilizar su recorrido y tramos, y editarlas si hiciera falta.
+                    <Icono i="tabler:info-circle" /> Procesiones archivadas: no salen en Publicación ni se pueden editar.
+                    Puedes consultarlas, duplicarlas para reutilizar su recorrido y tramos, o reabrirlas.
                   </p>
 
                   {archivoPorAnio.map(([anio, procs]) => (
@@ -228,6 +254,7 @@ export default function Procesiones() {
                             puedeBorrar={puedeBorrar}
                             archivada
                             onDuplicar={() => setDuplicando(p)}
+                            onArchivar={() => reabrir(p)}
                             onBorrar={() => eliminar(p)}
                           />
                         ))}
@@ -264,7 +291,7 @@ export default function Procesiones() {
 //  TARJETA
 // =============================================================
 
-function TarjetaProcesion({ procesion: p, puedeEditar, puedeBorrar, archivada, onDuplicar, onBorrar }) {
+function TarjetaProcesion({ procesion: p, puedeEditar, puedeBorrar, archivada, onDuplicar, onArchivar, onBorrar }) {
   const tipo = TIPOS_PROCESION[p.tipo] || TIPOS_PROCESION.extraordinaria
   const estado = estadoPublicacion(p)
 
@@ -275,7 +302,7 @@ function TarjetaProcesion({ procesion: p, puedeEditar, puedeBorrar, archivada, o
   const esLetra = tipo.icono.length === 1 && /[A-Z]/.test(tipo.icono)
 
   return (
-    <div className={`card card-viva p-5 ${archivada ? 'opacity-80 bg-slate-50/50' : ''}`}>
+    <div className={`card card-viva p-5 ${archivada ? 'bg-slate-50' : ''}`}>
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0
@@ -318,6 +345,16 @@ function TarjetaProcesion({ procesion: p, puedeEditar, puedeBorrar, archivada, o
         {puedeEditar && (
           <button onClick={onDuplicar} className="btn-ghost text-xs px-2" title="Duplicar para otro año">
             <Icono i="tabler:copy" />
+          </button>
+        )}
+        {puedeEditar && (
+          <button
+            onClick={onArchivar}
+            className="btn-ghost text-xs px-2"
+            title={archivada ? 'Reabrir' : 'Archivar'}
+            aria-label={archivada ? 'Reabrir' : 'Archivar'}
+          >
+            <Icono i={archivada ? 'tabler:lock-open' : 'tabler:archive'} />
           </button>
         )}
         {puedeBorrar && (
