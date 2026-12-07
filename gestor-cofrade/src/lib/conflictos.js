@@ -232,7 +232,7 @@ export function detectarConflictos(procesion, censoPorId = {}) {
           tipo: 'TRAMOS_CONSECUTIVOS',
           costalero_id: cid,
           nombre: nombreDe(cid, cuadrante_trono) || nombreDe(cid, cuadrante_cruz),
-          detalle: `Carga en dos tramos seguidos: «${anterior.nombre || anterior.desde || '—'}» y «${actual.nombre || actual.desde || '—'}».`,
+          detalle: `Refuerzo: carga en dos tramos seguidos, «${anterior.nombre || anterior.desde || '—'}» y «${actual.nombre || actual.desde || '—'}».`,
         })
       }
     }
