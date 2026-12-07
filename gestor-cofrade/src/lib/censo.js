@@ -115,20 +115,55 @@ export async function borrarCostalero(id) {
   await deleteDoc(doc(db, COL.COSTALEROS, id))
 }
 
-// --- Marcar/desmarcar procesion en lote (para apuntar a varios de golpe) ---
+// --- Marcar/desmarcar en lote (para apuntar a varios de golpe) ---
+// Todos los cambios de cada costalero van en la MISMA escritura,
+// incluida la exclusion dia <-> cruz: o se guarda todo o nada, y
+// nunca queda nadie con el dia y la cruz marcados a la vez.
 export async function marcarProcesionEnLote(ids, campo, valor) {
-  // Firestore admite 500 operaciones por lote
+  const cambios = aplicarExclusion({}, campo, valor)
+  // Firestore admite 500 operaciones por lote; un censo cabe en uno
   for (let i = 0; i < ids.length; i += 450) {
     const trozo = ids.slice(i, i + 450)
     const batch = writeBatch(db)
     trozo.forEach((id) => {
       batch.update(doc(db, COL.COSTALEROS, id), {
-        [campo]: valor,
+        ...cambios,
         actualizado: serverTimestamp(),
       })
     })
     await batch.commit()
   }
+}
+
+// =============================================================
+//  NOMBRES REPETIDOS
+//  La web de costaleros te encuentra por el nombre: si dos fichas
+//  se llaman igual, uno puede verse en el puesto del otro. No se
+//  impide (pueden ser dos personas), pero se avisa.
+// =============================================================
+
+// Clave para comparar: sin tildes, sin mayusculas y sin espacios de mas
+export function claveNombre(nombre) {
+  return normalizar(nombre).replace(/\s+/g, ' ')
+}
+
+// clave -> [costaleros con ese nombre], solo los que se repiten
+export function nombresRepetidos(censo) {
+  const grupos = new Map()
+  censo.forEach((c) => {
+    const k = claveNombre(c.nombre)
+    if (!k) return
+    if (!grupos.has(k)) grupos.set(k, [])
+    grupos.get(k).push(c)
+  })
+  return new Map([...grupos].filter(([, lista]) => lista.length > 1))
+}
+
+// Otros costaleros del censo con el mismo nombre (sin contar al propio)
+export function mismoNombre(censo, nombre, idPropio = null) {
+  const k = claveNombre(nombre)
+  if (!k) return []
+  return censo.filter((c) => c.id !== idPropio && claveNombre(c.nombre) === k)
 }
 
 // --- Borrado en lote ---
@@ -187,16 +222,42 @@ export function valorPorDefecto(tipo) {
 //  IMPORTACION del datos.json del programa antiguo
 // =============================================================
 
-export async function importarCensoAntiguo(lista, { sustituir = false } = {}) {
+// Lo que va a pasar con los nombres al importar, para avisar antes:
+//   enCenso    -> nombres del archivo que ya estan en el censo
+//   enArchivo  -> nombres que salen mas de una vez en el propio archivo
+export function revisarImportacion(lista, censo) {
+  const delCenso = new Set(censo.map((c) => claveNombre(c.nombre)))
+  const vistos = new Map()
+  const enCenso = []
+  lista.forEach((p) => {
+    const k = claveNombre(p?.nombre)
+    if (!k) return
+    if (delCenso.has(k)) enCenso.push(String(p.nombre).trim())
+    vistos.set(k, (vistos.get(k) || 0) + 1)
+  })
+  const enArchivo = lista
+    .map((p) => String(p?.nombre || '').trim())
+    .filter((n, i, todos) => n && vistos.get(claveNombre(n)) > 1 && todos.findIndex((m) => claveNombre(m) === claveNombre(n)) === i)
+  return { enCenso, enArchivo }
+}
+
+// saltarRepetidos: no importa a quien ya este en el censo con el
+// mismo nombre (ni la segunda vez que salga en el archivo)
+export async function importarCensoAntiguo(lista, { sustituir = false, saltarRepetidos = false } = {}) {
   if (!Array.isArray(lista)) throw new Error('El archivo no contiene una lista de costaleros.')
 
+  const yaEstan = new Set()
   if (sustituir) {
     const actuales = await getDocs(collection(db, COL.COSTALEROS))
     await borrarEnLote(actuales.docs.map((d) => d.id))
+  } else if (saltarRepetidos) {
+    const actuales = await getDocs(collection(db, COL.COSTALEROS))
+    actuales.docs.forEach((d) => yaEstan.add(claveNombre(d.data().nombre)))
   }
 
   let importados = 0
   let saltados = 0
+  let repetidos = 0
 
   for (let i = 0; i < lista.length; i += 450) {
     const trozo = lista.slice(i, i + 450)
@@ -205,6 +266,11 @@ export async function importarCensoAntiguo(lista, { sustituir = false } = {}) {
     trozo.forEach((p) => {
       const nombre = String(p.nombre || '').trim()
       if (!nombre) { saltados++; return }
+      if (saltarRepetidos) {
+        const k = claveNombre(nombre)
+        if (yaEstan.has(k)) { repetidos++; return }
+        yaEstan.add(k)
+      }
 
       const ref = doc(collection(db, COL.COSTALEROS))
       batch.set(ref, {
@@ -229,7 +295,7 @@ export async function importarCensoAntiguo(lista, { sustituir = false } = {}) {
     await batch.commit()
   }
 
-  return { importados, saltados }
+  return { importados, saltados, repetidos }
 }
 
 // --- Exportar a JSON (copia de seguridad) ---

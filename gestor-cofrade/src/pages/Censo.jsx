@@ -11,6 +11,7 @@ import {
   leerCamposExtra, anadirCampoExtra, borrarCampoExtra, valorPorDefecto,
   importarCensoAntiguo, exportarCensoJSON,
   aplicarExclusion, normalizarExclusion,
+  claveNombre, nombresRepetidos, mismoNombre, revisarImportacion,
 } from '../lib/censo'
 import { OPCIONES_HOMBRO } from '../lib/constantes'
 import { P } from '../lib/roles'
@@ -63,10 +64,20 @@ export default function Censo() {
 
   useEffect(() => { recargar() }, [])
 
+  // --- Nombres que se repiten (la web busca por nombre) ---
+  const repetidos = useMemo(() => nombresRepetidos(censo), [censo])
+  const esRepetido = (c) => repetidos.has(claveNombre(c.nombre))
+
+  // Si ya no quedan repetidos, el filtro vuelve a "Todos"
+  useEffect(() => {
+    if (filtro === 'repetidos' && repetidos.size === 0) setFiltro('todos')
+  }, [filtro, repetidos])
+
   // --- Filtrado y ordenacion ---
   const visibles = useMemo(() => {
     const q = normalizar(busqueda)
     let lista = censo.filter((c) => {
+      if (filtro === 'repetidos' && !repetidos.has(claveNombre(c.nombre))) return false
       if (q && !normalizar(c.nombre).includes(q) && !String(c.altura).includes(q)) return false
       if (filtro === 'miercoles' && !c.miercoles_santo) return false
       if (filtro === 'viernes' && !c.viernes_santo) return false
@@ -83,7 +94,7 @@ export default function Censo() {
       return desc ? -r : r
     })
     return lista
-  }, [censo, busqueda, filtro, orden])
+  }, [censo, busqueda, filtro, orden, repetidos])
 
   const ordenarPor = (col) =>
     setOrden((o) => ({ col, desc: o.col === col ? !o.desc : false }))
@@ -113,17 +124,9 @@ export default function Censo() {
     const ids = [...seleccionados]
     if (!ids.length) return
     try {
+      // Una sola escritura: el campo y, si toca, el que se excluye
+      // (día <-> cruz). O se guarda todo o no se guarda nada.
       await marcarProcesionEnLote(ids, campo, valor)
-
-      // Día y cruz se excluyen: al marcar uno, desmarcamos el otro
-      if (valor) {
-        const opuesto = { ...aplicarExclusion({}, campo, true) }
-        delete opuesto[campo]
-        for (const [k, v] of Object.entries(opuesto)) {
-          await marcarProcesionEnLote(ids, k, v)
-        }
-      }
-
       avisar(`${ids.length} costaleros actualizados.`)
       setSeleccionados(new Set())
       recargar()
@@ -282,6 +285,28 @@ export default function Censo() {
         )}
       </div>
 
+      {/* --- Aviso de nombres repetidos --- */}
+      {!cargando && repetidos.size > 0 && (
+        <div className="mb-4">
+          <Alerta tipo="aviso">
+            <p>
+              <b>{cuenta(repetidos.size, 'nombre se repite', 'nombres se repiten')} en el censo:</b>{' '}
+              {[...repetidos.values()].map((l) => l[0].nombre).join(', ')}.
+            </p>
+            <p className="mt-1 text-xs">
+              En la web de costaleros cada uno se busca por su nombre, así que dos fichas iguales se confunden.
+              Si son la misma persona, borra una; si son dos, añade el segundo apellido.
+            </p>
+            <button
+              onClick={() => setFiltro((f) => (f === 'repetidos' ? 'todos' : 'repetidos'))}
+              className="btn-ghost text-xs mt-2"
+            >
+              <Icono i="tabler:filter" /> {filtro === 'repetidos' ? 'Ver todos' : 'Ver solo los repetidos'}
+            </button>
+          </Alerta>
+        </div>
+      )}
+
       {/* --- Tabla --- */}
       <div className="card overflow-hidden">
         {cargando ? (
@@ -341,7 +366,10 @@ export default function Censo() {
                       onClick={() => setEditando({ ...c })}
                       className="min-w-0 flex-1 text-left"
                     >
-                      <span className="block font-semibold text-slate-800">{c.nombre}</span>
+                      <span className="block font-semibold text-slate-800">
+                        {c.nombre}
+                        {esRepetido(c) && <ChipRepetido />}
+                      </span>
                       {datos.length > 0 && (
                         <span className="mt-0.5 block text-xs tabular-nums text-slate-600">{datos.join(' · ')}</span>
                       )}
@@ -403,7 +431,10 @@ export default function Censo() {
                         className="w-4 h-4 accent-morado cursor-pointer"
                       />
                     </td>
-                    <td className="px-3 py-2.5 font-semibold text-slate-800">{c.nombre}</td>
+                    <td className="px-3 py-2.5 font-semibold text-slate-800">
+                      {c.nombre}
+                      {esRepetido(c) && <ChipRepetido />}
+                    </td>
                     <td className="px-3 py-2.5 text-center tabular-nums">
                       {c.altura ? `${c.altura} cm` : <span className="text-slate-500">—</span>}
                     </td>
@@ -456,6 +487,7 @@ export default function Censo() {
       {/* --- Modales --- */}
       <FichaCostalero
         costalero={editando}
+        censo={censo}
         camposExtra={camposExtra}
         soloLectura={!puedeEditar}
         puedeBorrar={puedeBorrar}
@@ -477,7 +509,7 @@ export default function Censo() {
         onCerrar={() => setModalImportar(false)}
         onImportado={() => { setModalImportar(false); recargar() }}
         avisar={avisar}
-        hayDatos={censo.length > 0}
+        censo={censo}
       />
 
       <Toast
@@ -513,8 +545,20 @@ function formatearExtra(valor, tipo) {
   return String(valor)
 }
 
+// --- Etiqueta junto al nombre cuando otra ficha se llama igual ---
+function ChipRepetido() {
+  return (
+    <span
+      className="chip bg-amber-100 text-amber-800 ml-2 align-middle"
+      title="Hay otra ficha con este mismo nombre"
+    >
+      <Icono i="tabler:copy" className="mr-1" /> Repetido
+    </span>
+  )
+}
+
 // --- Ficha de alta / edicion ---
-function FichaCostalero({ costalero, camposExtra, soloLectura, puedeBorrar, onCerrar, onGuardar, onBorrar }) {
+function FichaCostalero({ costalero, censo = [], camposExtra, soloLectura, puedeBorrar, onCerrar, onGuardar, onBorrar }) {
   const [f, setF] = useState(costaleroVacio())
   const [error, setError] = useState('')
 
@@ -524,6 +568,12 @@ function FichaCostalero({ costalero, camposExtra, soloLectura, puedeBorrar, onCe
       setError('')
     }
   }, [costalero])
+
+  // Otras fichas con el mismo nombre: se avisa, no se impide
+  const iguales = useMemo(
+    () => (costalero ? mismoNombre(censo, f.nombre, costalero.id) : []),
+    [censo, f.nombre, costalero],
+  )
 
   if (!costalero) return null
 
@@ -557,6 +607,22 @@ function FichaCostalero({ costalero, camposExtra, soloLectura, puedeBorrar, onCe
             onChange={(e) => set('nombre', e.target.value)}
             placeholder="Ej: Antonio Ruiz Pérez"
           />
+          {iguales.length > 0 && (
+            <div className="mt-2">
+              <Alerta tipo="aviso">
+                <p>
+                  Ya hay {iguales.length === 1 ? 'otra ficha' : `${iguales.length} fichas`} con este nombre:{' '}
+                  {iguales.map((c) => (c.altura ? `${c.nombre} (${c.altura} cm)` : c.nombre)).join(', ')}.
+                </p>
+                <p className="mt-1 text-xs">
+                  {esNuevo
+                    ? 'Si es la misma persona, no la añadas otra vez. Si es otra, pon el segundo apellido para que en la web cada uno se encuentre.'
+                    : 'Si es otra persona, pon el segundo apellido para que en la web cada uno se encuentre.'}
+                  {' '}Puedes guardar igualmente.
+                </p>
+              </Alerta>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-4">
@@ -784,12 +850,21 @@ function GestorCampos({ abierto, campos, onCerrar, onCambio, avisar }) {
 }
 
 // --- Importador del datos.json antiguo ---
-function ImportarCenso({ abierto, onCerrar, onImportado, avisar, hayDatos }) {
+function ImportarCenso({ abierto, onCerrar, onImportado, avisar, censo = [] }) {
+  const hayDatos = censo.length > 0
   const inputRef = useRef(null)
   const [previsualizacion, setPrevisualizacion] = useState(null)
   const [sustituir, setSustituir] = useState(false)
+  const [saltarRepetidos, setSaltarRepetidos] = useState(true)
   const [procesando, setProcesando] = useState(false)
   const [error, setError] = useState('')
+
+  // Nombres del archivo que ya están en el censo o salen dos veces
+  const revision = useMemo(
+    () => (previsualizacion ? revisarImportacion(previsualizacion.lista, sustituir ? [] : censo) : null),
+    [previsualizacion, censo, sustituir],
+  )
+  const hayRepetidos = !!revision && (revision.enCenso.length > 0 || revision.enArchivo.length > 0)
 
   const onArchivo = async (e) => {
     setError('')
@@ -812,8 +887,15 @@ function ImportarCenso({ abierto, onCerrar, onImportado, avisar, hayDatos }) {
     setProcesando(true)
     setError('')
     try {
-      const r = await importarCensoAntiguo(previsualizacion.lista, { sustituir })
-      avisar(`${r.importados} costaleros importados${r.saltados ? ` (${r.saltados} saltados)` : ''}.`)
+      const r = await importarCensoAntiguo(previsualizacion.lista, {
+        sustituir,
+        saltarRepetidos: hayRepetidos && saltarRepetidos,
+      })
+      const notas = [
+        r.saltados && `${r.saltados} sin nombre`,
+        r.repetidos && `${cuenta(r.repetidos, 'repetido', 'repetidos')} sin importar`,
+      ].filter(Boolean)
+      avisar(`${r.importados} costaleros importados${notas.length ? ` (${notas.join(', ')})` : ''}.`)
       setPrevisualizacion(null)
       if (inputRef.current) inputRef.current.value = ''
       onImportado()
@@ -880,10 +962,42 @@ function ImportarCenso({ abierto, onCerrar, onImportado, avisar, hayDatos }) {
               <span className="text-sm text-amber-900">
                 <b>Borrar el censo actual antes de importar</b>
                 <span className="block text-xs mt-0.5">
-                  Si no lo marcas, los costaleros se añadirán a los que ya existen (puede haber duplicados).
+                  Si no lo marcas, los costaleros se añadirán a los que ya existen.
                 </span>
               </span>
             </label>
+          )}
+
+          {hayRepetidos && (
+            <Alerta tipo="aviso">
+              {revision.enCenso.length > 0 && (
+                <p>
+                  <b>{cuenta(revision.enCenso.length, 'nombre ya está', 'nombres ya están')} en el censo:</b>{' '}
+                  {revision.enCenso.slice(0, 8).join(', ')}
+                  {revision.enCenso.length > 8 && ` y ${revision.enCenso.length - 8} más`}.
+                </p>
+              )}
+              {revision.enArchivo.length > 0 && (
+                <p className={revision.enCenso.length > 0 ? 'mt-1' : ''}>
+                  <b>{cuenta(revision.enArchivo.length, 'nombre sale', 'nombres salen')} más de una vez en el archivo:</b>{' '}
+                  {revision.enArchivo.slice(0, 8).join(', ')}
+                  {revision.enArchivo.length > 8 && ` y ${revision.enArchivo.length - 8} más`}.
+                </p>
+              )}
+              <label className="mt-2 flex items-start gap-2 cursor-pointer">
+                <input
+                  type="checkbox" checked={saltarRepetidos}
+                  onChange={(e) => setSaltarRepetidos(e.target.checked)}
+                  className="w-4 h-4 accent-morado mt-0.5"
+                />
+                <span className="text-sm">
+                  No importar los repetidos
+                  <span className="block text-xs mt-0.5">
+                    Se queda la ficha que ya existe y, en el archivo, la primera vez que sale cada nombre.
+                  </span>
+                </span>
+              </label>
+            </Alerta>
           )}
 
           {error && <Alerta tipo="error">{error}</Alerta>}
