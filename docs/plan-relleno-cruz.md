@@ -1,6 +1,7 @@
 # Plan: rellenar la cruz al generar los turnos del trono
 
-Estado: **planteado, sin hacer**. Diciembre de 2026.
+Estado: **hecho**. Diciembre de 2026. El código está en
+`gestor-cofrade/src/lib/rellenoCruz.js`.
 
 ## Por qué
 
@@ -31,12 +32,15 @@ aparece la casilla **«Rellenar también la cruz»**, marcada por defecto.
       - no pueden coincidir en ningún tramo con su trono;
       - no pueden tener nunca un trono justo antes de una cruz;
       - tienen que tener marcado «Puede repetir»;
-      - su altura tiene que estar a **5 cm como mucho** de la del hueco.
-        Entre los que valen, se elige al más parecido. *(Por confirmar:
-        5 cm o 3 cm.)*
-      - La altura del hueco es la de su **pareja**, si ya la tiene; si no,
-        la media de su fila (Delante o Detrás de ese turno). *(Por
-        confirmar.)*
+      - no pueden estar ya en dos turnos del trono (sería su tercera carga);
+      - cada uno tiene que quedar a **5 cm como mucho de la media de su
+        fila** (Delante o Detrás de ese turno, contando a todos los que
+        acaben en ella). Entre los grupos que valen, el que menos se aparta
+        de la media.
+   - Los turnos de cruz con menos refuerzos posibles se llenan primero con
+     los de cruz y los que se quedan fuera, porque no tienen otra salida.
+     En Viernes Santo, el último turno de cruz va justo antes del regreso,
+     así que solo puede llevar a gente de cruz.
    - La cruz no hace el regreso. Entre la ida y el regreso hay descanso,
      así que eso no cuenta como refuerzo.
 3. **Si queda algún hueco de cruz sin nadie que encaje**, la cruz **no se
