@@ -33,7 +33,11 @@ export function useEdicionProtegida({
   setDatos,
   guardarEnServidor,  // (cambios) => Promise
   activo = true,      // false para archivados, etc.
+  preparar = null,    // (doc) => doc: lo que llega del servidor, listo para pantalla
 }) {
+  // Siempre la ultima version, sin volver a suscribirse
+  const prepararRef = useRef(preparar)
+  prepararRef.current = preparar
   const [bloqueo, setBloqueo] = useState(null)         // quién lo tiene
   const [tengoElBloqueo, setTengoElBloqueo] = useState(false)
   const [comprobando, setComprobando] = useState(true)
@@ -123,7 +127,9 @@ export function useEdicionProtegida({
 
     return onSnapshot(doc(db, coleccion, id), (snap) => {
       if (!snap.exists() || !montado.current) return
-      setDatos((previo) => ({ ...previo, ...snap.data(), id: snap.id }))
+      const llega = { ...snap.data(), id: snap.id }
+      const listo = prepararRef.current ? prepararRef.current(llega) : llega
+      setDatos((previo) => ({ ...previo, ...listo }))
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tengoElBloqueo, coleccion, id])

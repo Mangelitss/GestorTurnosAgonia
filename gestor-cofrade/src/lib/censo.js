@@ -110,10 +110,37 @@ export async function actualizarCostalero(id, datos) {
   })
 }
 
-// --- Borrar costalero ---
+// --- Borrar costalero (definitivo: solo para quien ya esta de baja) ---
 export async function borrarCostalero(id) {
   await deleteDoc(doc(db, COL.COSTALEROS, id))
 }
+
+// =============================================================
+//  BAJAS
+//  En vez de borrar, se da de baja: la ficha se queda en el censo
+//  (y en las procesiones y ensayos donde salio), pero ya no se
+//  ofrece para trabajar. Se puede reactivar cuando vuelva.
+// =============================================================
+
+export const deBaja = (c) => !!c?.baja
+export const activos = (censo = []) => censo.filter((c) => !c.baja)
+
+async function marcarBaja(ids, baja) {
+  for (let i = 0; i < ids.length; i += 450) {
+    const batch = writeBatch(db)
+    ids.slice(i, i + 450).forEach((id) => {
+      batch.update(doc(db, COL.COSTALEROS, id), {
+        baja,
+        baja_en: baja ? serverTimestamp() : null,
+        actualizado: serverTimestamp(),
+      })
+    })
+    await batch.commit()
+  }
+}
+
+export const darDeBaja = (ids) => marcarBaja(ids, true)
+export const reactivar = (ids) => marcarBaja(ids, false)
 
 // --- Marcar/desmarcar en lote (para apuntar a varios de golpe) ---
 // Todos los cambios de cada costalero van en la MISMA escritura,

@@ -12,6 +12,7 @@ import {
   importarCensoAntiguo, exportarCensoJSON,
   aplicarExclusion, normalizarExclusion,
   claveNombre, nombresRepetidos, mismoNombre, revisarImportacion,
+  activos, deBaja, darDeBaja, reactivar,
 } from '../lib/censo'
 import { OPCIONES_HOMBRO } from '../lib/constantes'
 import { P } from '../lib/roles'
@@ -35,6 +36,7 @@ export default function Censo() {
   // Filtros
   const [busqueda, setBusqueda] = useState('')
   const [filtro, setFiltro] = useState('todos') // todos | miercoles | viernes | ninguna
+  const [vista, setVista] = useState('activos') // activos | bajas
   const [orden, setOrden] = useState({ col: 'nombre', desc: false })
 
   // Seleccion multiple
@@ -64,9 +66,23 @@ export default function Censo() {
 
   useEffect(() => { recargar() }, [])
 
+  // --- Activos y bajas ---
+  const enActivo = useMemo(() => activos(censo), [censo])
+  const bajas = useMemo(() => censo.filter(deBaja), [censo])
+  const deLaVista = vista === 'bajas' ? bajas : enActivo
+
+  // Sin bajas, la vista vuelve a los activos
+  useEffect(() => {
+    if (vista === 'bajas' && bajas.length === 0) setVista('activos')
+  }, [vista, bajas.length])
+
+  // Al cambiar de vista no se arrastra la seleccion
+  useEffect(() => { setSeleccionados(new Set()) }, [vista])
+
   // --- Nombres que se repiten (la web busca por nombre) ---
-  const repetidos = useMemo(() => nombresRepetidos(censo), [censo])
-  const esRepetido = (c) => repetidos.has(claveNombre(c.nombre))
+  // Solo entre los activos: las bajas no salen en la web
+  const repetidos = useMemo(() => nombresRepetidos(enActivo), [enActivo])
+  const esRepetido = (c) => !deBaja(c) && repetidos.has(claveNombre(c.nombre))
 
   // Si ya no quedan repetidos, el filtro vuelve a "Todos"
   useEffect(() => {
@@ -76,7 +92,7 @@ export default function Censo() {
   // --- Filtrado y ordenacion ---
   const visibles = useMemo(() => {
     const q = normalizar(busqueda)
-    let lista = censo.filter((c) => {
+    let lista = deLaVista.filter((c) => {
       if (filtro === 'repetidos' && !repetidos.has(claveNombre(c.nombre))) return false
       if (q && !normalizar(c.nombre).includes(q) && !String(c.altura).includes(q)) return false
       if (filtro === 'miercoles' && !c.miercoles_santo) return false
@@ -94,7 +110,7 @@ export default function Censo() {
       return desc ? -r : r
     })
     return lista
-  }, [censo, busqueda, filtro, orden, repetidos])
+  }, [deLaVista, busqueda, filtro, orden, repetidos])
 
   const ordenarPor = (col) =>
     setOrden((o) => ({ col, desc: o.col === col ? !o.desc : false }))
@@ -135,13 +151,42 @@ export default function Censo() {
     }
   }
 
+  // --- Bajas en lote ---
+  const bajaSeleccionados = async () => {
+    const ids = [...seleccionados]
+    if (!ids.length) return
+    if (!confirm(`¿Dar de baja a ${cuenta(ids.length, 'costalero', 'costaleros')}?\n\nDejarán de salir para colocar en procesiones y ensayos. Sus fichas se quedan y puedes reactivarlas cuando quieras.`)) return
+    try {
+      await darDeBaja(ids)
+      avisar(`${cuenta(ids.length, 'costalero dado', 'costaleros dados')} de baja.`)
+      setSeleccionados(new Set())
+      recargar()
+    } catch {
+      avisar('No se ha podido dar de baja.', 'error')
+    }
+  }
+
+  const reactivarSeleccionados = async () => {
+    const ids = [...seleccionados]
+    if (!ids.length) return
+    try {
+      await reactivar(ids)
+      avisar(`${cuenta(ids.length, 'costalero reactivado', 'costaleros reactivados')}.`)
+      setSeleccionados(new Set())
+      recargar()
+    } catch {
+      avisar('No se ha podido reactivar.', 'error')
+    }
+  }
+
+  // Borrar del todo: solo desde la vista de bajas
   const borrarSeleccionados = async () => {
     const ids = [...seleccionados]
     if (!ids.length) return
-    if (!confirm(`¿Seguro que quieres borrar ${cuenta(ids.length, 'costalero', 'costaleros')} del censo?\n\nEsta acción no se puede deshacer.`)) return
+    if (!confirm(`¿Borrar definitivamente ${cuenta(ids.length, 'ficha', 'fichas')}?\n\nSe eliminan sus datos del censo y no se puede deshacer. Las procesiones y ensayos donde salieron guardan solo el nombre.`)) return
     try {
       await borrarEnLote(ids)
-      avisar(`${ids.length} costaleros eliminados.`)
+      avisar(`${cuenta(ids.length, 'ficha borrada', 'fichas borradas')}.`)
       setSeleccionados(new Set())
       recargar()
     } catch {
@@ -167,11 +212,35 @@ export default function Censo() {
     }
   }
 
+  // --- Baja / reactivar / borrar desde la ficha ---
+  const bajaFicha = async (id, nombre) => {
+    if (!confirm(`¿Dar de baja a ${nombre}?\n\nDejará de salir para colocar en procesiones y ensayos. Su ficha se queda y puedes reactivarla cuando quieras.`)) return
+    try {
+      await darDeBaja([id])
+      avisar(`${nombre} está de baja.`)
+      setEditando(null)
+      recargar()
+    } catch {
+      avisar('No se ha podido dar de baja.', 'error')
+    }
+  }
+
+  const reactivarFicha = async (id, nombre) => {
+    try {
+      await reactivar([id])
+      avisar(`${nombre} vuelve a estar activo.`)
+      setEditando(null)
+      recargar()
+    } catch {
+      avisar('No se ha podido reactivar.', 'error')
+    }
+  }
+
   const eliminarFicha = async (id, nombre) => {
-    if (!confirm(`¿Borrar a ${nombre} del censo?`)) return
+    if (!confirm(`¿Borrar definitivamente a ${nombre}?\n\nSe eliminan sus datos del censo y no se puede deshacer.`)) return
     try {
       await borrarCostalero(id)
-      avisar('Costalero eliminado.')
+      avisar('Ficha borrada.')
       setEditando(null)
       recargar()
     } catch {
@@ -179,14 +248,14 @@ export default function Censo() {
     }
   }
 
-  // --- Contadores ---
+  // --- Contadores (solo activos) ---
   const stats = useMemo(() => ({
-    total: censo.length,
-    miercoles: censo.filter((c) => c.miercoles_santo).length,
-    viernes: censo.filter((c) => c.viernes_santo).length,
-    cruzMie: censo.filter((c) => c.cruz_miercoles).length,
-    cruzVie: censo.filter((c) => c.cruz_viernes).length,
-  }), [censo])
+    total: enActivo.length,
+    miercoles: enActivo.filter((c) => c.miercoles_santo).length,
+    viernes: enActivo.filter((c) => c.viernes_santo).length,
+    cruzMie: enActivo.filter((c) => c.cruz_miercoles).length,
+    cruzVie: enActivo.filter((c) => c.cruz_viernes).length,
+  }), [enActivo])
 
   return (
     <Page>
@@ -244,12 +313,51 @@ export default function Censo() {
           />
 
           <span className="text-xs text-slate-500 whitespace-nowrap">
-            {visibles.length} de {censo.length}
+            {visibles.length} de {deLaVista.length}
           </span>
+
+          {bajas.length > 0 && (
+            <button
+              onClick={() => setVista((v) => (v === 'bajas' ? 'activos' : 'bajas'))}
+              className={`text-xs ${vista === 'bajas' ? 'btn-morado' : 'btn-ghost'}`}
+              aria-pressed={vista === 'bajas'}
+            >
+              <Icono i="tabler:user-off" />
+              {vista === 'bajas' ? 'Volver a los activos' : `De baja (${bajas.length})`}
+            </button>
+          )}
         </div>
 
+        {vista === 'bajas' && (
+          <p className="mt-3 text-xs text-slate-600">
+            Estás viendo a los que están <b>de baja</b>: no salen para colocar en procesiones ni ensayos,
+            pero siguen en los que ya estaban. Reactívalos cuando vuelvan.
+          </p>
+        )}
+
         {/* --- Acciones en lote --- */}
-        {seleccionados.size > 0 && puedeEditar && (
+        {seleccionados.size > 0 && puedeEditar && vista === 'bajas' && (
+          <div className="mt-3 pt-3 border-t border-slate-200 flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold text-morado mr-1">
+              {cuenta(seleccionados.size, 'seleccionado', 'seleccionados')}:
+            </span>
+            {puedeBorrar && (
+              <>
+                <button onClick={reactivarSeleccionados} className="btn-ghost text-xs">
+                  <Icono i="tabler:user-check" /> Reactivar
+                </button>
+                <button onClick={borrarSeleccionados} className="btn-rojo text-xs ml-auto">
+                  <Icono i="tabler:trash" /> Borrar definitivamente
+                </button>
+              </>
+            )}
+            <button onClick={() => setSeleccionados(new Set())} className="text-xs text-slate-500 hover:text-morado px-2">
+              Cancelar
+            </button>
+          </div>
+        )}
+
+        {seleccionados.size > 0 && puedeEditar && vista === 'activos' && (
           <div className="mt-3 pt-3 border-t border-slate-200 flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-morado mr-1">
               {cuenta(seleccionados.size, 'seleccionado', 'seleccionados')}:
@@ -274,8 +382,8 @@ export default function Censo() {
               <Icono i="tabler:cross-filled" /> Cruz Vie
             </button>
             {puedeBorrar && (
-              <button onClick={borrarSeleccionados} className="btn-rojo text-xs ml-auto">
-                <Icono i="tabler:trash" /> Borrar
+              <button onClick={bajaSeleccionados} className="btn-rojo text-xs ml-auto">
+                <Icono i="tabler:user-off" /> Dar de baja
               </button>
             )}
             <button onClick={() => setSeleccionados(new Set())} className="text-xs text-slate-500 hover:text-morado px-2">
@@ -286,7 +394,7 @@ export default function Censo() {
       </div>
 
       {/* --- Aviso de nombres repetidos --- */}
-      {!cargando && repetidos.size > 0 && (
+      {!cargando && vista === 'activos' && repetidos.size > 0 && (
         <div className="mb-4">
           <Alerta tipo="aviso">
             <p>
@@ -295,7 +403,7 @@ export default function Censo() {
             </p>
             <p className="mt-1 text-xs">
               En la web de costaleros cada uno se busca por su nombre, así que dos fichas iguales se confunden.
-              Si son la misma persona, borra una; si son dos, añade el segundo apellido.
+              Si son la misma persona, da de baja una; si son dos, añade el segundo apellido.
             </p>
             <button
               onClick={() => setFiltro((f) => (f === 'repetidos' ? 'todos' : 'repetidos'))}
@@ -493,6 +601,8 @@ export default function Censo() {
         puedeBorrar={puedeBorrar}
         onCerrar={() => setEditando(null)}
         onGuardar={guardarFicha}
+        onBaja={bajaFicha}
+        onReactivar={reactivarFicha}
         onBorrar={eliminarFicha}
       />
 
@@ -558,7 +668,7 @@ function ChipRepetido() {
 }
 
 // --- Ficha de alta / edicion ---
-function FichaCostalero({ costalero, censo = [], camposExtra, soloLectura, puedeBorrar, onCerrar, onGuardar, onBorrar }) {
+function FichaCostalero({ costalero, censo = [], camposExtra, soloLectura, puedeBorrar, onCerrar, onGuardar, onBaja, onReactivar, onBorrar }) {
   const [f, setF] = useState(costaleroVacio())
   const [error, setError] = useState('')
 
@@ -578,6 +688,8 @@ function FichaCostalero({ costalero, censo = [], camposExtra, soloLectura, puede
   if (!costalero) return null
 
   const esNuevo = !costalero.id
+  const estaDeBaja = deBaja(costalero)
+  const igualesDeBaja = iguales.filter(deBaja)
   // Día y cruz del mismo día se excluyen entre sí
   const set = (k, v) => setF((x) => ({ ...x, ...aplicarExclusion(x, k, v) }))
   const setExtra = (k, v) => setF((x) => ({ ...x, campos_extra: { ...x.campos_extra, [k]: v } }))
@@ -599,6 +711,14 @@ function FichaCostalero({ costalero, censo = [], camposExtra, soloLectura, puede
       titulo={soloLectura ? 'Ficha del costalero' : esNuevo ? 'Nuevo costalero' : 'Editar costalero'}
     >
       <form onSubmit={enviar} className="space-y-4">
+        {estaDeBaja && (
+          <Alerta tipo="aviso">
+            <p>
+              <b>Está de baja{costalero.baja_en?.toDate ? ` desde el ${costalero.baja_en.toDate().toLocaleDateString('es-ES')}` : ''}.</b>{' '}
+              No sale para colocar en procesiones ni ensayos.
+            </p>
+          </Alerta>
+        )}
         <fieldset disabled={soloLectura} className="space-y-4 border-0 p-0 m-0 disabled:opacity-90">
         <div>
           <label className="label">Nombre y apellidos *</label>
@@ -612,10 +732,15 @@ function FichaCostalero({ costalero, censo = [], camposExtra, soloLectura, puede
               <Alerta tipo="aviso">
                 <p>
                   Ya hay {iguales.length === 1 ? 'otra ficha' : `${iguales.length} fichas`} con este nombre:{' '}
-                  {iguales.map((c) => (c.altura ? `${c.nombre} (${c.altura} cm)` : c.nombre)).join(', ')}.
+                  {iguales.map((c) => {
+                    const datos = [c.altura && `${c.altura} cm`, deBaja(c) && 'de baja'].filter(Boolean)
+                    return datos.length ? `${c.nombre} (${datos.join(', ')})` : c.nombre
+                  }).join(', ')}.
                 </p>
                 <p className="mt-1 text-xs">
-                  {esNuevo
+                  {esNuevo && igualesDeBaja.length > 0
+                    ? 'Si es la misma persona que vuelve, cierra esto y reactiva su ficha desde "De baja" en vez de crear otra.'
+                    : esNuevo
                     ? 'Si es la misma persona, no la añadas otra vez. Si es otra, pon el segundo apellido para que en la web cada uno se encuentre.'
                     : 'Si es otra persona, pon el segundo apellido para que en la web cada uno se encuentre.'}
                   {' '}Puedes guardar igualmente.
@@ -728,14 +853,33 @@ function FichaCostalero({ costalero, censo = [], camposExtra, soloLectura, puede
         {error && <Alerta tipo="error">{error}</Alerta>}
 
         <div className="flex gap-2 pt-2">
-          {!esNuevo && puedeBorrar && !soloLectura && (
+          {!esNuevo && puedeBorrar && !soloLectura && !estaDeBaja && (
             <button
               type="button"
-              onClick={() => onBorrar(costalero.id, costalero.nombre)}
+              onClick={() => onBaja(costalero.id, costalero.nombre)}
               className="btn-rojo"
             >
-              <Icono i="tabler:trash" /> Borrar
+              <Icono i="tabler:user-off" /> Dar de baja
             </button>
+          )}
+          {!esNuevo && puedeBorrar && !soloLectura && estaDeBaja && (
+            <>
+              <button
+                type="button"
+                onClick={() => onReactivar(costalero.id, costalero.nombre)}
+                className="btn-ghost"
+              >
+                <Icono i="tabler:user-check" /> Reactivar
+              </button>
+              <button
+                type="button"
+                onClick={() => onBorrar(costalero.id, costalero.nombre)}
+                className="btn-rojo"
+                title="Elimina sus datos del censo para siempre"
+              >
+                <Icono i="tabler:trash" /> Borrar definitivamente
+              </button>
+            </>
           )}
           <div className="flex-1" />
           <button type="button" onClick={onCerrar} className="btn-ghost">
