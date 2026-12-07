@@ -28,6 +28,7 @@ import {
 } from '../lib/portal'
 import { leerProcesiones, indexarCenso, tramosSinTurno, esArchivada } from '../lib/procesiones'
 import { leerCenso } from '../lib/censo'
+import { procesionAlDia } from '../lib/alDia'
 import { detectarConflictos } from '../lib/conflictos'
 import { TIPOS_PROCESION, estadoPublicacion } from '../lib/constantes'
 import { fechaBonitaConAnio } from '../lib/calendario'
@@ -61,7 +62,10 @@ export default function Publicacion() {
       leerConfigPortal(), leerProcesiones(), leerCenso(),
     ])
     setCfg(c)
-    setProcesiones(p)
+    // Las abiertas, con los datos de ahora del censo (PDF y revisión);
+    // las archivadas, tal y como quedaron
+    const porId = indexarCenso(cen)
+    setProcesiones(p.map((x) => (esArchivada(x) ? x : procesionAlDia(x, porId).datos)))
     setCenso(cen)
   }
 

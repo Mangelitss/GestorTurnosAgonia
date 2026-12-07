@@ -174,7 +174,7 @@ export function ModalRellenarHueco({ hueco, candidatos, censo, onCerrar, onElegi
   // Primero los asistentes sin colocar, luego el resto del censo
   const lista = q.length >= 2
     ? censo
-        .filter((c) => normalizar(c.nombre).includes(q))
+        .filter((c) => !c.baja && normalizar(c.nombre).includes(q))
         .slice(0, 10)
         .map((c) => ({ costalero_id: c.id, nombre: c.nombre, altura: c.altura }))
     : candidatos

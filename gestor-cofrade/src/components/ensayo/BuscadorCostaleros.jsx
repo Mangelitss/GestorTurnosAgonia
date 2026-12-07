@@ -29,7 +29,7 @@ export default function BuscadorCostaleros({ censo, yaApuntados, onElegir, onNoE
 
   const enviar = (e) => {
     e.preventDefault()
-    if (resultados.length === 1) return elegir(resultados[0])
+    if (resultados.length === 1) return resultados[0].baja ? null : elegir(resultados[0])
     if (texto.trim().length >= 3 && resultados.length === 0) {
       onNoExiste(texto.trim())
       setTexto('')
@@ -67,17 +67,23 @@ export default function BuscadorCostaleros({ censo, yaApuntados, onElegir, onNoE
           ) : (
             resultados.map((c) => {
               const apuntado = yaApuntados.has(c.id)
+              // Los de baja salen para que no se cree otra ficha igual,
+              // pero no se pueden apuntar: hay que reactivarlos en el Censo
+              const bloqueado = apuntado || c.baja
               return (
                 <button
                   key={c.id}
-                  onClick={() => !apuntado && elegir(c)}
-                  disabled={apuntado}
+                  onClick={() => !bloqueado && elegir(c)}
+                  disabled={bloqueado}
+                  title={c.baja ? 'Está de baja: reactívalo desde el Censo para apuntarlo' : undefined}
                   className={`w-full text-left px-3 py-2 text-sm border-b border-slate-100 last:border-0
                               flex items-center gap-2 transition
-                              ${apuntado ? 'opacity-40 cursor-not-allowed' : 'hover:bg-oro/10'}`}
+                              ${bloqueado ? 'opacity-50 cursor-not-allowed' : 'hover:bg-oro/10'}`}
                 >
                   <span className="flex-1 min-w-0 truncate font-medium">{c.nombre}</span>
-                  <span className="text-xs text-slate-500 shrink-0">{c.altura} cm</span>
+                  {c.baja
+                    ? <span className="chip bg-slate-100 text-slate-600 shrink-0"><Icono i="tabler:user-off" className="mr-1" />De baja</span>
+                    : <span className="text-xs text-slate-500 shrink-0">{c.altura} cm</span>}
                   {apuntado && <span className="text-xs text-emerald-600 shrink-0"><Icono i="tabler:check" /></span>}
                 </button>
               )
