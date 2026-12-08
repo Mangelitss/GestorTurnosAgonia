@@ -219,7 +219,7 @@ function Cabecera({ compacta }) {
              className="h-7 w-auto shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" />
         <h1 className="truncate font-titulo text-[14px] font-semibold uppercase tracking-[0.08em]
                        [text-shadow:0_1px_6px_rgba(0,0,0,0.9)]">
-          Tercio de la Agonía
+          Tercio del Cristo de la Agonía y María Magdalena
         </h1>
       </header>
     )
