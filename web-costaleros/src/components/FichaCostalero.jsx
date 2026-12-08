@@ -108,7 +108,7 @@ export default function FichaCostalero({
 
         {nota && (
           <div className="mt-4 rounded-sm border border-oro/40 bg-oro/[0.08] px-3.5 py-3">
-            <p className="etiqueta mb-1">Nota del cuadrillero</p>
+            <p className="etiqueta mb-1">Mensaje personal del cuadrillero</p>
             <p className="prosa whitespace-pre-wrap text-crema">{nota}</p>
           </div>
         )}

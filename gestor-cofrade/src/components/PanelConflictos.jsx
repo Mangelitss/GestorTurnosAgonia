@@ -51,11 +51,20 @@ export function LeyendaPiezas() {
 
 // --- Panel con el detalle de los conflictos ---
 export default function PanelConflictos({ resultado, compacto = false }) {
-  const [abierto, setAbierto] = useState(null)
+  // Grupos desplegados (por id). Empiezan todos plegados.
+  const [abiertos, setAbiertos] = useState(() => new Set())
+  const alternar = (id) => setAbiertos((a) => {
+    const n = new Set(a)
+    if (n.has(id)) n.delete(id)
+    else n.add(id)
+    return n
+  })
 
   if (!resultado) return null
 
   const { porTipo, total, bloqueantes, puedePublicar } = resultado
+  const conAvisos = LISTA_CONFLICTOS.filter((c) => porTipo[c.id]?.length).map((c) => c.id)
+  const todoAbierto = conAvisos.length > 0 && conAvisos.every((id) => abiertos.has(id))
 
   if (total === 0) {
     return (
@@ -80,20 +89,29 @@ export default function PanelConflictos({ resultado, compacto = false }) {
               ? `${cuenta(total, 'aviso', 'avisos')} — puedes publicar`
               : `${cuenta(bloqueantes, 'conflicto impide', 'conflictos impiden')} publicar`}
           </p>
-          <div className="flex gap-1.5 flex-wrap">
+          <div className="flex gap-1.5 flex-wrap items-center">
             {LISTA_CONFLICTOS.map((c) => {
               const n = porTipo[c.id]?.length || 0
               if (!n) return null
               return (
                 <button
                   key={c.id}
-                  onClick={() => setAbierto(abierto === c.id ? null : c.id)}
-                  className={`chip ${c.chip} cursor-pointer hover:opacity-80 transition`}
+                  onClick={() => alternar(c.id)}
+                  aria-pressed={abiertos.has(c.id)}
+                  className={`chip ${c.chip} cursor-pointer transition hover:brightness-95 ${
+                    abiertos.has(c.id) ? 'ring-2 ring-offset-1 ring-current' : ''
+                  }`}
                 >
                   <Icono i={c.icono} /> {c.corto}: {n}
                 </button>
               )
             })}
+            <button
+              onClick={() => setAbiertos(todoAbierto ? new Set() : new Set(conAvisos))}
+              className="ml-1 text-xs font-semibold text-slate-600 hover:text-morado"
+            >
+              <Icono i={todoAbierto ? 'tabler:fold' : 'tabler:fold-down'} /> {todoAbierto ? 'Plegar todo' : 'Abrir todo'}
+            </button>
           </div>
         </div>
       </div>
@@ -102,12 +120,13 @@ export default function PanelConflictos({ resultado, compacto = false }) {
         {LISTA_CONFLICTOS.map((c) => {
           const lista = porTipo[c.id] || []
           if (!lista.length) return null
-          const desplegado = abierto === null || abierto === c.id
+          const desplegado = abiertos.has(c.id)
 
           return (
             <div key={c.id}>
               <button
-                onClick={() => setAbierto(abierto === c.id ? null : c.id)}
+                onClick={() => alternar(c.id)}
+                aria-expanded={desplegado}
                 className="w-full flex items-center gap-2.5 px-5 py-2.5 hover:bg-slate-50 transition text-left"
               >
                 <IconoConflicto c={c} />
