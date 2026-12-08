@@ -8,7 +8,7 @@
 import { Suspense, lazy, useCallback, useMemo, useRef, useState } from 'react'
 import { FASES } from '../lib/constantes'
 import {
-  tramoVacio, reordenarTramos, moverTramo, letrasTurno,
+  tramoVacio, reordenarTramos, moverTramo, turnosDisponibles,
 } from '../lib/procesiones'
 import {
   coordsDeRecorrido, crearRuta, simplificar, puntosParaGuardar, finesDeTramos, colorTurno,
@@ -46,8 +46,9 @@ export default function PestanaTramos({
     []
   )
 
-  const letrasTrono = letrasTurno(procesion.turnos_trono || 0, 'trono')   // A, B, C…
-  const letrasCruz = letrasTurno(procesion.turnos_cruz || 0, 'cruz')      // 1, 2, 3…
+  // Los mismos turnos que hay en la pestaña Turnos (trono A, B, C… · cruz 1, 2, 3…)
+  const letrasTrono = turnosDisponibles(procesion, 'trono')
+  const letrasCruz = turnosDisponibles(procesion, 'cruz')
 
   const ida = tramos.filter((t) => (t.fase || 'ida') === 'ida')
   const regreso = tramos.filter((t) => t.fase === 'regreso')
@@ -240,6 +241,7 @@ function SelectorTurno({ etiqueta, clase, valor, opciones, soloLectura, onCambia
         onChange={(e) => onCambiar(e.target.value)}
       >
         <option value="">—</option>
+        {valor && !opciones.includes(valor) && <option value={valor}>{valor} (ya no existe)</option>}
         {opciones.map((l) => <option key={l} value={l}>{l}</option>)}
       </select>
     </label>
@@ -327,6 +329,7 @@ function BloqueFase({
                     onChange={(e) => onCambiarTurno(t.id, 'turno_trono', e.target.value)}
                   >
                     <option value="">—</option>
+                    {t.turno_trono && !letrasTrono.includes(t.turno_trono) && <option value={t.turno_trono}>{t.turno_trono} (ya no existe)</option>}
                     {letrasTrono.map((l) => <option key={l} value={l}>{l}</option>)}
                   </select>
                 </label>
@@ -344,6 +347,7 @@ function BloqueFase({
                       onChange={(e) => onCambiarTurno(t.id, 'turno_cruz', e.target.value)}
                     >
                       <option value="">—</option>
+                      {t.turno_cruz && !letrasCruz.includes(t.turno_cruz) && <option value={t.turno_cruz}>{t.turno_cruz} (ya no existe)</option>}
                       {letrasCruz.map((l) => <option key={l} value={l}>{l}</option>)}
                     </select>
                   </label>
@@ -478,6 +482,7 @@ function FichaTramo({ tramo, letrasTrono, letrasCruz, llevaCruz, onCerrar, onGua
               onChange={(e) => set('turno_trono', e.target.value)}
             >
               <option value="">— Elige turno —</option>
+              {f.turno_trono && !letrasTrono.includes(f.turno_trono) && <option value={f.turno_trono}>Turno {f.turno_trono} (ya no existe)</option>}
               {letrasTrono.map((l) => <option key={l} value={l}>Turno {l}</option>)}
             </select>
           </div>
@@ -489,6 +494,7 @@ function FichaTramo({ tramo, letrasTrono, letrasCruz, llevaCruz, onCerrar, onGua
                 onChange={(e) => set('turno_cruz', e.target.value || null)}
               >
                 <option value="">— Sin cruz —</option>
+                {f.turno_cruz && !letrasCruz.includes(f.turno_cruz) && <option value={f.turno_cruz}>Turno {f.turno_cruz} (ya no existe)</option>}
                 {letrasCruz.map((l) => <option key={l} value={l}>Turno {l}</option>)}
               </select>
             </div>

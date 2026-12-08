@@ -137,7 +137,12 @@ export default function PestanaTurnos({
   //  OPERACIONES
   // =============================================================
 
-  const setCuadrante = (nuevo) => onCambiar({ [campoCuadrante]: nuevo })
+  // Al añadir o quitar turnos se guarda tambien cuantos hay, para que
+  // la pestaña Tramos ofrezca los mismos
+  const setCuadrante = (nuevo) => onCambiar({
+    [campoCuadrante]: nuevo,
+    ...(nuevo?.length ? { [pieza === 'cruz' ? 'turnos_cruz' : 'turnos_trono']: nuevo.length } : {}),
+  })
 
   const aplicar = (resultado) => {
     if (resultado.error) return avisar(resultado.error, 'error')
