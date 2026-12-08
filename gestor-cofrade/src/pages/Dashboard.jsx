@@ -20,7 +20,7 @@ const ACCESOS = [
     icono: 'tabler:users',
     titulo: 'Censo de Costaleros',
     texto: 'Da de alta, edita y organiza la ficha de cada costalero del tercio.',
-    color: 'from-morado to-morado-light',
+    color: 'from-morado to-morado-light text-white',
     permiso: P.CENSO_VER,
   },
   {
@@ -28,7 +28,7 @@ const ACCESOS = [
     icono: 'tabler:cross',
     titulo: 'Procesiones y Tramos',
     texto: 'Configura el recorrido, los tramos y genera los cuadrantes de turnos.',
-    color: 'from-oro-dark to-oro',
+    color: 'from-oro-dark to-oro text-morado-dark',
     permiso: P.PROC_VER,
   },
   {
@@ -36,7 +36,7 @@ const ACCESOS = [
     icono: 'tabler:clipboard-list',
     titulo: 'Ensayos',
     texto: 'Organiza los ensayos y las cuadrillas de prueba antes de la salida.',
-    color: 'from-morado to-morado-light',
+    color: 'from-morado to-morado-light text-white',
     permiso: P.ENSAYOS_VER,
   },
 ]
