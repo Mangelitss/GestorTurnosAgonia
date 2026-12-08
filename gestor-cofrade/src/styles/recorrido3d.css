@@ -23,11 +23,13 @@
 @keyframes r3d-parpadeo { 0% { transform: scale(1, 1); opacity: .95; } 40% { transform: scale(.92, 1.08); } 100% { transform: scale(1.06, .9); opacity: 1; } }
 
 /* --- Marcas de parada / relevo --- */
+/* --pin: color del tramo (si no, oro) */
 .r3d-pin { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
-  border: 1.5px solid #e2b84f; background: rgba(30,10,42,.88); color: #e2b84f;
-  font: 600 11px/1 'Segoe UI', system-ui, sans-serif; box-shadow: 0 0 14px rgba(226,184,79,.45); transition: background .5s, color .5s; }
-.r3d-pin.visitada { background: #e2b84f; color: #2a0f3d; }
-.r3d-pin.activa::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid #e2b84f;
+  border: 1.5px solid var(--pin, #e2b84f); background: rgba(30,10,42,.88); color: #fff3c4;
+  font: 600 12px/1 'Segoe UI', system-ui, sans-serif; box-shadow: 0 0 14px color-mix(in srgb, var(--pin, #e2b84f) 55%, transparent); transition: background .5s, color .5s; }
+.r3d-pin.visitada { background: var(--pin, #e2b84f); color: #fff; }
+.r3d-pin:not([style]).visitada { color: #2a0f3d; }
+.r3d-pin.activa::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--pin, #e2b84f);
   animation: r3d-pulso 1.6s ease-out infinite; }
 @keyframes r3d-pulso { from { transform: scale(1); opacity: .9; } to { transform: scale(2.6); opacity: 0; } }
 

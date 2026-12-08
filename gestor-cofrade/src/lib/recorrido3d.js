@@ -65,6 +65,23 @@ export function crearRecorrido3D({
     attributionControl: { compact: true },
   })
 
+  // Tramos con color: de cada parada con color hasta la siguiente
+  const tramosColor = P.map((p, i) => ({ color: p.color, inicio: p.d, fin: P[i + 1]?.d ?? L }))
+    .filter((t) => t.color && t.fin > t.inicio)
+  const conColor = tramosColor.length > 0
+
+  // Trozos de color hasta la distancia d (todo el recorrido si d = L)
+  const coloresHasta = (d) => ({
+    type: 'FeatureCollection',
+    features: tramosColor
+      .filter((t) => t.inicio < d - 0.05)
+      .map((t) => ({
+        type: 'Feature',
+        properties: { color: t.color },
+        geometry: { type: 'LineString', coordinates: ruta.trozo(t.inicio, Math.min(t.fin, d)) },
+      })),
+  })
+
   const lineaHasta = (d) => {
     if (d < 0.05) return { type: 'FeatureCollection', features: [] }
     return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: ruta.trozo(0, d) } }
@@ -84,8 +101,11 @@ export function crearRecorrido3D({
     const lineas = { 'line-join': 'round', 'line-cap': 'round' }
     const z = (a, b) => ['interpolate', ['linear'], ['zoom'], 14, a, 18, b]
     // La estela va por la calle, bajo los edificios…
-    map.addLayer({ id: 'r3d-pendiente', type: 'line', source: 'r3d-total', layout: lineas,
-      paint: { 'line-color': '#d9c7ef', 'line-opacity': 0.38, 'line-width': z(1.2, 3), 'line-dasharray': [1, 2.2] } }, edificios)
+    // Lo que queda por andar: punteado, del color de cada tramo si lo tiene
+    if (conColor) map.addSource('r3d-tramos', { type: 'geojson', data: coloresHasta(L) })
+    map.addLayer({ id: 'r3d-pendiente', type: 'line', source: conColor ? 'r3d-tramos' : 'r3d-total', layout: lineas,
+      paint: { 'line-color': conColor ? ['get', 'color'] : '#d9c7ef', 'line-opacity': conColor ? 0.55 : 0.38,
+        'line-width': z(1.2, 3), 'line-dasharray': [1, 2.2] } }, edificios)
     map.addLayer({ id: 'r3d-aura', type: 'line', source: 'r3d-andada', layout: lineas,
       paint: { 'line-color': MORADO, 'line-opacity': 0.75, 'line-width': z(10, 34), 'line-blur': z(6, 18) } }, edificios)
     map.addLayer({ id: 'r3d-halo', type: 'line', source: 'r3d-andada', layout: lineas,
@@ -93,6 +113,12 @@ export function crearRecorrido3D({
     map.addLayer({ id: 'r3d-nucleo', type: 'line', source: 'r3d-andada', layout: lineas,
       paint: { 'line-width': z(2.2, 6.5),
         'line-gradient': ['interpolate', ['linear'], ['line-progress'], 0, MORADO, 0.55, ORO, 1, ORO_BLANCO] } }, edificios)
+    // Con colores de tramo, el nucleo de la estela lleva el de cada tramo
+    if (conColor) {
+      map.addSource('r3d-color', { type: 'geojson', data: coloresHasta(0) })
+      map.addLayer({ id: 'r3d-color', type: 'line', source: 'r3d-color', layout: lineas,
+        paint: { 'line-color': ['get', 'color'], 'line-width': z(2.6, 7.5) } }, edificios)
+    }
     // …y una copia tenue encima, para intuirla cuando un edificio la tapa
     map.addLayer({ id: 'r3d-rayosx', type: 'line', source: 'r3d-andada', layout: lineas,
       paint: { 'line-color': ORO, 'line-opacity': 0.28, 'line-width': z(1.5, 4) } }, rotulos)
@@ -103,6 +129,7 @@ export function crearRecorrido3D({
       el.className = 'r3d-pin'
       el.textContent = i + 1
       el.title = p.titulo || ''
+      if (p.color) el.style.setProperty('--pin', p.color)
       pines.push(el)
       new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(ruta.puntoEn(p.d).lngLat).addTo(map)
     })
@@ -209,6 +236,7 @@ export function crearRecorrido3D({
     S.dDibujada = S.d
     marcadorPaso.setLngLat(ruta.puntoEn(S.d).lngLat)
     map.getSource('r3d-andada')?.setData(lineaHasta(S.d))
+    if (conColor) map.getSource('r3d-color')?.setData(coloresHasta(S.d))
     P.forEach((p, i) => {
       const pasada = p.d < S.d - 0.3 || S.estado === 'fin' || S.paradaActual === i
       pines[i].classList.toggle('visitada', pasada)

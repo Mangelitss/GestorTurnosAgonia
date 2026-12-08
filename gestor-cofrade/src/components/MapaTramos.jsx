@@ -11,7 +11,7 @@ import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import {
   ESTILOS, CENTRO_POR_DEFECTO, coordsDeRecorrido, crearRuta, rangosTramos, finesDeTramos,
-  fijarCortes, repartirTramos, colorTurno, prepararEstilo, calleCercana, caminoPorCalles, simplificar, puntosParaGuardar,
+  fijarCortes, repartirTramos, colorTramo, prepararEstilo, calleCercana, caminoPorCalles, simplificar, puntosParaGuardar,
 } from '../lib/mapa'
 import Icono from './Icono'
 
@@ -137,7 +137,7 @@ export default function MapaTramos({
         type: 'Feature',
         properties: {
           id: t.id,
-          color: colorTurno(t.turno_trono),
+          color: colorTramo(t),
           sel: t.id === seleccionado,
           atenuado: !!seleccionado && t.id !== seleccionado,
         },
@@ -170,7 +170,7 @@ export default function MapaTramos({
       el.type = 'button'
       el.className = `rounded-full border-2 border-white px-2 py-0.5 text-xs font-bold text-white shadow-md transition
                       ${seleccionado && seleccionado !== t.id ? 'opacity-50' : ''} ${seleccionado === t.id ? 'ring-2 ring-offset-1 ring-morado scale-110' : ''}`
-      el.style.background = colorTurno(t.turno_trono)
+      el.style.background = colorTramo(t)
       el.textContent = `${k + 1}${t.turno_trono ? ` · ${t.turno_trono}` : ''}`
       el.title = `${t.nombre || `Tramo ${k + 1}`}${t.desde || t.hasta ? ` (${t.desde || '—'} → ${t.hasta || '—'})` : ''}`
       el.addEventListener('click', (e) => { e.stopPropagation(); vivo.current.onSeleccionar(t.id) })

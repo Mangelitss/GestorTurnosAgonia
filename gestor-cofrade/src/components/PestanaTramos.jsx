@@ -11,7 +11,7 @@ import {
   tramoVacio, reordenarTramos, moverTramo, turnosDisponibles,
 } from '../lib/procesiones'
 import {
-  coordsDeRecorrido, crearRuta, simplificar, puntosParaGuardar, finesDeTramos, colorTurno,
+  coordsDeRecorrido, crearRuta, simplificar, puntosParaGuardar, finesDeTramos, colorTramo, COLORES_TURNO, esColor,
 } from '../lib/mapa'
 import { Modal, Alerta, Vacio } from './ui'
 import Icono from './Icono'
@@ -125,7 +125,7 @@ export default function PestanaTramos({
       {tramoSel && (
         <div className="card animate-aparecer flex flex-wrap items-center gap-3 px-5 py-3">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
-                style={{ background: colorTurno(tramoSel.turno_trono) }}>
+                style={{ background: colorTramo(tramoSel) }}>
             {numeroSel}
           </span>
           <div className="min-w-[180px] flex-1">
@@ -145,6 +145,11 @@ export default function PestanaTramos({
               soloLectura={soloLectura} onCambiar={(v) => cambiarTurno(tramoSel.id, 'turno_cruz', v)}
             />
           )}
+          <SelectorColor
+            tramo={tramoSel}
+            soloLectura={soloLectura}
+            onCambiar={(c) => cambiarTurno(tramoSel.id, 'color', c)}
+          />
           {!soloLectura && (
             <button onClick={() => setEditando({ ...tramoSel })} className="btn-ghost px-3 py-1.5 text-xs"><Icono i="tabler:pencil" /> Editar</button>
           )}
@@ -230,6 +235,55 @@ export default function PestanaTramos({
   )
 }
 
+// Color del tramo: los del panel, uno a elegir o volver al del turno
+function SelectorColor({ tramo, soloLectura, onCambiar }) {
+  const propio = esColor(tramo.color)
+  const actual = colorTramo(tramo)
+  return (
+    <div className="flex shrink-0 items-center gap-1.5" role="group" aria-label="Color del tramo">
+      <span className="text-xs font-bold uppercase tracking-wide text-slate-600">Color</span>
+      {COLORES_TURNO.map((c) => (
+        <button
+          key={c}
+          type="button"
+          disabled={soloLectura}
+          onClick={() => onCambiar(c)}
+          className={`h-6 w-6 rounded-full border-2 transition ${
+            actual.toLowerCase() === c ? 'border-slate-800 scale-110' : 'border-white shadow-sm hover:scale-110'
+          }`}
+          style={{ background: c }}
+          title={c}
+          aria-label={`Color ${c}`}
+        />
+      ))}
+      <label
+        className={`relative flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border-2 border-dashed border-slate-400 text-slate-600 hover:border-morado ${soloLectura ? 'pointer-events-none' : ''}`}
+        title="Otro color"
+      >
+        <Icono i="tabler:palette" />
+        <input
+          type="color"
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          value={actual}
+          disabled={soloLectura}
+          onChange={(e) => onCambiar(e.target.value)}
+          aria-label="Elegir otro color"
+        />
+      </label>
+      {propio && !soloLectura && (
+        <button
+          type="button"
+          onClick={() => onCambiar(null)}
+          className="text-xs font-semibold text-slate-600 hover:text-morado"
+          title={`Volver al color del turno ${tramo.turno_trono || ''}`}
+        >
+          Color del turno
+        </button>
+      )}
+    </div>
+  )
+}
+
 function SelectorTurno({ etiqueta, clase, valor, opciones, soloLectura, onCambiar }) {
   return (
     <label className="flex shrink-0 items-center gap-1.5">
@@ -295,11 +349,11 @@ function BloqueFase({
             >
               <div className="flex items-center gap-3 flex-wrap">
 
-                {/* Orden, del color de su turno de trono (igual que en el mapa) */}
+                {/* Orden, del color del tramo (igual que en el mapa y en el 3D) */}
                 <span
                   className={`w-7 h-7 rounded-full text-white flex items-center justify-center text-xs font-bold shrink-0
                               ${seleccionado === t.id ? 'ring-2 ring-offset-2 ring-morado' : ''}`}
-                  style={{ background: colorTurno(t.turno_trono) }}
+                  style={{ background: colorTramo(t) }}
                   title="Ver en el mapa"
                 >
                   {desplazamiento + i + 1}
@@ -452,6 +506,11 @@ function FichaTramo({ tramo, letrasTrono, letrasCruz, llevaCruz, onCerrar, onGua
               placeholder="Ayuntamiento"
             />
           </div>
+        </div>
+
+        <div>
+          <label className="label">Color en el mapa y en el 3D</label>
+          <SelectorColor tramo={f} onCambiar={(c) => set('color', c)} />
         </div>
 
         <div>
