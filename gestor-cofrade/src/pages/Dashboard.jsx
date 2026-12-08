@@ -61,7 +61,8 @@ export default function Dashboard() {
       try {
         // --- Censo ---
         const censoSnap = await getDocs(collection(db, COL.COSTALEROS))
-        const censo = censoSnap.docs.map((d) => d.data())
+        // Solo cuentan los activos: los de baja no salen
+        const censo = censoSnap.docs.map((d) => d.data()).filter((c) => !c.baja)
 
         // --- Procesiones ---
         let procs = []

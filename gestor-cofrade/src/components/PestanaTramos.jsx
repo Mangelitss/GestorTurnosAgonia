@@ -189,7 +189,7 @@ export default function PestanaTramos({
         onMover={mover}
         onCambiarTurno={cambiarTurno}
         onAnadir={() => anadir('regreso')}
-        nota="Entre la ida y el regreso hay descanso, así que cargar en el último tramo de la ida y el primero del regreso no cuenta como tramos seguidos."
+        nota="Entre la ida y el regreso hay descanso, así que cargar en el último tramo de la ida y el primero del regreso no cuenta como refuerzo."
         seleccionado={seleccionado}
         onSeleccionar={seleccionar}
         desplazamiento={ida.length}

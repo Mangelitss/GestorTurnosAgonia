@@ -303,7 +303,7 @@ export function generarConAvisos(asistentes, opciones = {}) {
 //  Por eso partimos el bloque en dos mitades por altura:
 //  la mitad alta va entera delante y la baja entera detras.
 // -------------------------------------------------------------
-function colocarPorFilasParejas(cuadrante, bloque, libres) {
+export function colocarPorFilasParejas(cuadrante, bloque, libres) {
   if (!bloque.length) return
 
   const ordenados = [...bloque].sort((a, b) => b.altura - a.altura)

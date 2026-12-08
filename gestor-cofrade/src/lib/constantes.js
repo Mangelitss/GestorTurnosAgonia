@@ -176,9 +176,11 @@ export const CONFLICTOS = {
   TRAMOS_CONSECUTIVOS: {
     id: 'TRAMOS_CONSECUTIVOS',
     icono: 'tabler:player-track-next',
-    nombre: 'Tramos consecutivos',
-    corto: 'Seguidos',
-    descripcion: 'Carga en dos tramos seguidos sin descanso. Entre la ida y el regreso no cuenta, porque hay parada.',
+    // Se llama "refuerzo": carga dos tramos seguidos, sea trono y
+    // luego cruz o cruz y luego trono (o dos veces la misma pieza)
+    nombre: 'Refuerzo',
+    corto: 'Refuerzo',
+    descripcion: 'Hace de refuerzo: carga en dos tramos seguidos sin descanso. Entre la ida y el regreso no cuenta, porque hay parada.',
     color: 'naranja',
     clases: 'bg-orange-500 text-white border-orange-600',
     chip: 'bg-orange-100 text-orange-800 border border-orange-300',

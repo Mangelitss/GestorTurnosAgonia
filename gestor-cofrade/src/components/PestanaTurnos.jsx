@@ -11,6 +11,7 @@ import {
   limpiarTurno, contarLimpieza, alternarBloqueoTurno, leerPos, huecos,
 } from '../lib/cuadrante'
 import { completarHuecos } from '../lib/completarHuecos'
+import { generarCruzConRefuerzos, MARGEN_ALTURA_CRUZ } from '../lib/rellenoCruz'
 import ModalOrdenProcesional from './ModalOrdenProcesional'
 import PanelCostaleros, { ModalCompletar } from './PanelCostaleros'
 import {
@@ -143,7 +144,35 @@ export default function PestanaTurnos({
     setCuadrante(resultado.cuadrante)
   }
 
-  const generar = ({ numTurnos, config, algoritmo }) => {
+  // Cruz con los de cruz, los que se quedan fuera y refuerzos
+  // cruz -> trono, a partir del trono recien generado
+  const generarCruzTrasTrono = (trono) => {
+    const cruzActual = procesion.cuadrante_cruz
+    const enTrono = idsColocados(trono)
+    const bloqueadosCruz = new Set(
+      ocupantes(cruzActual || []).filter((x) => x.p.bloqueado).map((x) => x.p.costalero_id)
+    )
+    const { titulares, sueltos } = candidatosRellenarCruz(censo, procesion.tipo, {
+      yaEnCruz: bloqueadosCruz, enTrono,
+    })
+    // En las extraordinarias no hay marca de cruz: los del trono no son titulares
+    const idsTitulares = new Set()
+    const listaTitulares = titulares.filter((c) => !enTrono.has(c.id) && idsTitulares.add(c.id))
+    const listaSueltos = sueltos.filter((c) => !idsTitulares.has(c.id))
+
+    return generarCruzConRefuerzos({
+      trono,
+      cruzAnterior: cruzActual,
+      numTurnos: procesion.turnos_cruz || cruzActual?.length || 3,
+      config: procesion.config_cruz || configCruz(),
+      tramos: procesion.tramos || [],
+      titulares: listaTitulares.map(comoOcupante),
+      sueltos: listaSueltos.map(comoOcupante),
+      censoPorId,
+    })
+  }
+
+  const generar = ({ numTurnos, config, algoritmo, conCruz }) => {
     const lista = candidatos.map(comoOcupante)
     const { cuadrante: generado, avisos } = generarConAvisos(lista, {
       numTurnos,
@@ -171,6 +200,9 @@ export default function PestanaTurnos({
       cambios.algoritmo = algoritmo    // recordamos el último usado
     }
 
+    const cruz = pieza === 'trono' && conCruz && llevaCruz ? generarCruzTrasTrono(nuevo) : null
+    if (cruz?.ok) cambios.cuadrante_cruz = cruz.cuadrante
+
     onCambiar(cambios)
     setModalGenerar(null)
 
@@ -187,9 +219,33 @@ export default function PestanaTurnos({
       ? 'Cruz Guía: cuadrante generado'
       : `Trono: cuadrante generado con el ${ALGORITMOS[algoritmo].nombre}`
 
+    // Resultado de la cruz, en el mismo mensaje
+    if (cruz && !cruz.ok) {
+      partes.push(
+        'No se pueden completar los turnos de la cruz con gente de altura parecida. ' +
+        'Se ha generado solo el trono; te recomiendo hacer la cruz a mano'
+      )
+    } else if (cruz?.ok) {
+      const detalle = [
+        cruz.deCruz && cuenta(cruz.deCruz, 'de cruz', 'de cruz'),
+        cruz.fuera && cuenta(cruz.fuera, 'que se quedaba fuera', 'que se quedaban fuera'),
+        cruz.refuerzos && cuenta(cruz.refuerzos, 'refuerzo', 'refuerzos'),
+      ].filter(Boolean)
+      partes.push(`Cruz: ${detalle.length ? detalle.join(', ') : 'sin cambios'}`)
+      if (cruz.sobran) {
+        partes.push(`${plural(cruz.sobran, 'queda', 'quedan')} ${cuenta(cruz.sobran, 'marcado', 'marcados')} de cruz sin sitio`)
+      }
+      if (cruz.hombros.sinResolver.length) {
+        partes.push(`cruz: ${cuenta(cruz.hombros.sinResolver.length, 'hombro sin resolver', 'hombros sin resolver')}`)
+      }
+    }
+
+    const hayProblema = avisos.length || rh.sinResolver.length ||
+      (cruz && (!cruz.ok || cruz.sobran || cruz.hombros.sinResolver.length))
+
     avisar(
       partes.length ? `${base} · ${partes.join(' · ')}.` : `${base}.`,
-      avisos.length || rh.sinResolver.length ? 'error' : 'exito'
+      hayProblema ? 'error' : 'exito'
     )
   }
 
@@ -550,6 +606,7 @@ export default function PestanaTurnos({
         turnosActuales={modalGenerar === 'cruz' ? procesion.turnos_cruz : procesion.turnos_trono}
         algoritmoActual={procesion.algoritmo || ALGORITMO_POR_DEFECTO}
         hayBloqueos={stats?.bloqueadas > 0}
+        llevaCruz={llevaCruz}
         onCerrar={() => setModalGenerar(null)}
         onGenerar={generar}
       />
@@ -603,9 +660,10 @@ export default function PestanaTurnos({
 
 function ModalGenerar({
   pieza, numCandidatos, configActual, turnosActuales, algoritmoActual,
-  hayBloqueos, onCerrar, onGenerar,
+  hayBloqueos, llevaCruz, onCerrar, onGenerar,
 }) {
   const [numTurnos, setNumTurnos] = useState(3)
+  const [conCruz, setConCruz] = useState(true)
   const [config, setConfig] = useState(configPorDefecto())
   const [algoritmo, setAlgoritmo] = useState(ALGORITMO_POR_DEFECTO)
 
@@ -728,10 +786,29 @@ function ModalGenerar({
           </Alerta>
         )}
 
+        {pieza === 'trono' && llevaCruz && (
+          <label className="flex items-start gap-3 border border-slate-200 rounded-lg p-3 cursor-pointer hover:bg-slate-50">
+            <input
+              type="checkbox" className="mt-0.5 accent-morado"
+              checked={conCruz}
+              onChange={(e) => setConCruz(e.target.checked)}
+            />
+            <span className="text-sm">
+              <b>Rellenar también la cruz</b>
+              <span className="block text-xs text-slate-500 mt-0.5">
+                Primero los marcados de cruz, luego los que se quedan fuera del trono y,
+                si aún faltan, <b>refuerzos</b>: gente que hace cruz y en el tramo siguiente
+                trono, con una altura a {MARGEN_ALTURA_CRUZ} cm como mucho de la media de su fila.
+                Si no se puede completar, la cruz se queda como está.
+              </span>
+            </span>
+          </label>
+        )}
+
         <div className="flex gap-2 justify-end">
           <button onClick={onCerrar} className="btn-ghost">Cancelar</button>
           <button
-            onClick={() => onGenerar({ numTurnos, config, algoritmo })}
+            onClick={() => onGenerar({ numTurnos, config, algoritmo, conCruz: pieza === 'trono' && llevaCruz && conCruz })}
             className="btn-morado"
           >
             Generar cuadrante

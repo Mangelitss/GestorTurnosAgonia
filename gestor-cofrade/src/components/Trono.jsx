@@ -484,10 +484,22 @@ function Posicion({
         )}
       </span>
 
-      <span className={`text-xs tabular-nums shrink-0 ${fondoOscuro ? 'text-white/80' : 'text-slate-500'}`}>
-        {mapaCalor
-          ? (kg > 0 ? `${kg.toFixed(0)}kg` : 'no toca')
-          : (persona.altura || '—')}
+      {/* Con el mapa de peso se ven los kilos y, a su derecha, la altura */}
+      {mapaCalor && (
+        <span
+          className={`text-xs tabular-nums shrink-0 font-semibold ${fondoOscuro ? 'text-white' : 'text-slate-700'}`}
+          title={kg > 0 ? 'Kilos que carga' : 'No llega a tocar la vara'}
+        >
+          {kg > 0 ? `${kg.toFixed(0)}kg` : '0kg'}
+        </span>
+      )}
+      <span
+        className={`text-xs tabular-nums shrink-0 ${
+          mapaCalor ? `pl-1.5 border-l ${fondoOscuro ? 'border-white/40' : 'border-slate-400/60'}` : ''
+        } ${fondoOscuro ? 'text-white/80' : 'text-slate-500'}`}
+        title={mapaCalor ? 'Altura de hombro' : undefined}
+      >
+        {persona.altura || '—'}
       </span>
 
       {/* Acciones: siempre visibles y en su propio hueco, para que

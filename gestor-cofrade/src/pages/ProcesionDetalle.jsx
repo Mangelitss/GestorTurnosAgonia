@@ -12,6 +12,8 @@ import {
 } from '../lib/procesiones'
 import { regenerarPortal } from '../lib/publicacion'
 import { leerCenso } from '../lib/censo'
+import { procesionAlDia } from '../lib/alDia'
+import AvisoCambiosCenso from '../components/AvisoCambiosCenso'
 import { detectarConflictos } from '../lib/conflictos'
 import { TIPOS_PROCESION, estadoPublicacion } from '../lib/constantes'
 import { COL } from '../lib/firebase'
@@ -40,6 +42,7 @@ export default function ProcesionDetalle() {
 
   const [procesion, setProcesion] = useState(null)
   const [censo, setCenso] = useState([])
+  const [cambiosCenso, setCambiosCenso] = useState([])
   const [cargando, setCargando] = useState(true)
   const [pestana, setPestana] = useState('tramos')
   const [modalDatos, setModalDatos] = useState(false)
@@ -56,7 +59,16 @@ export default function ProcesionDetalle() {
         const [p, c] = await Promise.all([leerProcesion(id), leerCenso()])
         if (!vivo) return
         if (!p) { avisar('Esa procesión no existe.', 'error'); navigate('/procesiones'); return }
-        setProcesion(p)
+        // Cada persona toma del censo, por su ID, sus datos de ahora.
+        // Lo archivado se queda como estaba: es el registro de lo que pasó.
+        if (esArchivada(p)) {
+          setProcesion(p)
+          setCambiosCenso([])
+        } else {
+          const { datos, cambios } = procesionAlDia(p, indexarCenso(c))
+          setProcesion(datos)
+          setCambiosCenso(cambios)
+        }
         setCenso(c)
       } catch (e) {
         console.error(e)
@@ -68,6 +80,14 @@ export default function ProcesionDetalle() {
     cargar()
     return () => { vivo = false }
   }, [id, navigate])
+
+  const censoPorId = useMemo(() => indexarCenso(censo), [censo])
+
+  // Si algo llegó en vivo antes que el censo, se pone al día al tenerlo
+  useEffect(() => {
+    if (!censo.length) return
+    setProcesion((p) => (p && !esArchivada(p) ? procesionAlDia(p, censoPorId).datos : p))
+  }, [censo, censoPorId])
 
   // --- Edición protegida: bloqueo, guardado automático y aviso al salir ---
   const guardarEnServidor = useCallback(
@@ -90,6 +110,8 @@ export default function ProcesionDetalle() {
     setDatos: setProcesion,
     guardarEnServidor,
     activo: !!procesion,
+    // Lo que llega en vivo tambien se pone al día con el censo
+    preparar: (d) => (esArchivada(d) ? d : procesionAlDia(d, censoPorId).datos),
   })
 
   const guardar = useCallback(async (extra = null, mensaje = 'Cambios guardados.') => {
@@ -100,7 +122,6 @@ export default function ProcesionDetalle() {
   }, [cambiar, guardarAhora])
 
   // --- Datos derivados ---
-  const censoPorId = useMemo(() => indexarCenso(censo), [censo])
 
   const conflictos = useMemo(
     () => (procesion ? detectarConflictos(procesion, censoPorId) : null),
@@ -114,7 +135,10 @@ export default function ProcesionDetalle() {
       if (esArchivada(procesion)) {
         if (!confirm('¿Reabrir esta procesión para seguir editándola?')) return
         await reabrirProcesion(id)
-        setProcesion((p) => ({ ...p, archivada: false }))
+        // Vuelve al trabajo: se pone al día con el censo de ahora
+        const { datos, cambios } = procesionAlDia({ ...procesion, archivada: false }, censoPorId)
+        setProcesion(datos)
+        setCambiosCenso(cambios)
         avisar('Procesión reabierta.')
       } else {
         if (sinGuardar) await guardarAhora()
@@ -223,6 +247,19 @@ export default function ProcesionDetalle() {
             Pulsa «Reabrir» si necesitas seguir trabajando en ella.
           </Alerta>
         </div>
+      )}
+
+      {/* ---------- AVISO: EL CENSO HA CAMBIADO ---------- */}
+      {!archivada && (
+        <AvisoCambiosCenso
+          cambios={cambiosCenso}
+          soloLectura={soloLectura}
+          // Guarda la copia ya al día para no volver a avisar de lo mismo
+          onEntendido={() => cambiar({
+            cuadrante_trono: procesion.cuadrante_trono,
+            cuadrante_cruz: procesion.cuadrante_cruz,
+          })}
+        />
       )}
 
       {/* ---------- PESTAÑAS ---------- */}

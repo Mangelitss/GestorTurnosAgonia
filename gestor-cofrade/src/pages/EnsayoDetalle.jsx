@@ -31,7 +31,11 @@ import {
   clonar, claveRef,
 } from '../lib/cuadrante'
 import { completarHuecos } from '../lib/completarHuecos'
-import { leerCenso, crearCostalero, normalizar } from '../lib/censo'
+import { leerCenso, crearCostalero, normalizar, activos } from '../lib/censo'
+import { ensayoAlDia } from '../lib/alDia'
+import AvisoCambiosCenso from '../components/AvisoCambiosCenso'
+
+const porId = (censo) => Object.fromEntries(censo.map((c) => [c.id, c]))
 import { fechaBonita, diaSemana, leerOpciones } from '../lib/calendario'
 import { pdfCuadrante, pdfAsistencia } from '../lib/pdf'
 import { ALGORITMOS, ALGORITMO_POR_DEFECTO } from '../lib/constantes'
@@ -67,6 +71,7 @@ export default function EnsayoDetalle() {
 
   const [ensayo, setEnsayo] = useState(null)
   const [censo, setCenso] = useState([])
+  const [cambiosCenso, setCambiosCenso] = useState([])
   const [lugares, setLugares] = useState([])
   const [cargando, setCargando] = useState(true)
   const [toast, setToast] = useState(null)
@@ -92,7 +97,16 @@ export default function EnsayoDetalle() {
         const [e, c, ops] = await Promise.all([leerEnsayo(id), leerCenso(), leerOpciones()])
         if (!vivo) return
         if (!e) { avisar('Ese ensayo no existe.', 'error'); navigate('/ensayos'); return }
-        setEnsayo(e)
+        // Cada persona toma del censo, por su ID, sus datos de ahora.
+        // Lo archivado se queda como estaba: es el registro de lo que pasó.
+        if (e.estado === 'archivado' || esFormatoAntiguo(e)) {
+          setEnsayo(e)
+          setCambiosCenso([])
+        } else {
+          const { datos, cambios } = ensayoAlDia(e, porId(c))
+          setEnsayo(datos)
+          setCambiosCenso(cambios)
+        }
         setCenso(c)
         setLugares(ops.lugares)
 
@@ -120,6 +134,13 @@ export default function EnsayoDetalle() {
   )
 
   const antiguo = esFormatoAntiguo(ensayo)
+  const censoPorId = useMemo(() => porId(censo), [censo])
+
+  // Si algo llegó en vivo antes que el censo, se pone al día al tenerlo
+  useEffect(() => {
+    if (!censo.length) return
+    setEnsayo((e) => (e && e.estado !== 'archivado' && !esFormatoAntiguo(e) ? ensayoAlDia(e, censoPorId).datos : e))
+  }, [censo, censoPorId])
 
   const {
     soloLectura: bloqueado, bloqueo,
@@ -135,6 +156,8 @@ export default function EnsayoDetalle() {
     setDatos: setEnsayo,
     guardarEnServidor,
     activo: !!ensayo && ensayo.estado !== 'archivado' && !antiguo,
+    // Lo que llega en vivo tambien se pone al día con el censo
+    preparar: (d) => (d.estado === 'archivado' || esFormatoAntiguo(d) ? d : ensayoAlDia(d, censoPorId).datos),
   })
 
   const archivado = ensayo?.estado === 'archivado'
@@ -167,11 +190,7 @@ export default function EnsayoDetalle() {
   const turnos = useMemo(() => turnosPorPersona(cuadrante), [cuadrante])
   const sinColocar = useMemo(() => pool.filter((p) => !turnos[p.costalero_id]), [pool, turnos])
 
-  const censoPorId = useMemo(() => {
-    const m = {}
-    censo.forEach((c) => { m[c.id] = c })
-    return m
-  }, [censo])
+  const censoActivo = useMemo(() => activos(censo), [censo])
 
   const { conflictivas, detalle: duplicados } = useMemo(
     () => (cuadrante ? detectarDuplicados(cuadrante) : { conflictivas: new Set(), detalle: [] }),
@@ -486,7 +505,10 @@ export default function EnsayoDetalle() {
     if (archivado) {
       if (!confirm('¿Reabrir este ensayo para seguir editándolo?')) return
       await reabrirEnsayo(id)
-      setEnsayo((e) => ({ ...e, estado: 'abierto' }))
+      // Vuelve al trabajo: se pone al día con el censo de ahora
+      const { datos, cambios } = ensayoAlDia({ ...ensayo, estado: 'abierto' }, censoPorId)
+      setEnsayo(datos)
+      setCambiosCenso(cambios)
       avisar('Ensayo reabierto.')
     } else {
       if (sinGuardar && !confirm('Tienes cambios sin guardar que se perderán.\n\n¿Archivar de todas formas?')) return
@@ -597,6 +619,19 @@ export default function EnsayoDetalle() {
           <Alerta tipo="aviso">
             Este ensayo está <b>archivado</b> y no se puede modificar. Pulsa «Reabrir» si necesitas seguir trabajando en él.
           </Alerta>
+        )}
+        {!archivado && !antiguo && (
+          <AvisoCambiosCenso
+            cambios={cambiosCenso}
+            soloLectura={soloLectura}
+            // Guarda la copia ya al día para no volver a avisar de lo mismo
+            onEntendido={() => cambiar({
+              encuesta: ensayo.encuesta || [],
+              asistencia: ensayo.asistencia || [],
+              cuadrante: ensayo.cuadrante || null,
+              turno_encuesta: ensayo.turno_encuesta || null,
+            })}
+          />
         )}
         {ensayo.notas && <Alerta tipo="info">{ensayo.notas}</Alerta>}
         {duplicados.length > 0 && (
@@ -841,7 +876,7 @@ export default function EnsayoDetalle() {
       <ModalRellenarHueco
         hueco={huecoDestino}
         candidatos={sinColocar}
-        censo={censo}
+        censo={censoActivo}
         onCerrar={() => setHuecoDestino(null)}
         onElegir={opElegirParaHueco}
       />

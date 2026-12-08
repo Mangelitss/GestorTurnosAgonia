@@ -34,7 +34,7 @@ import {
   etiquetaTurno, etiquetasTurno, indiceDeEtiqueta,
 } from './constantes'
 import { configPorDefecto, configCruz } from './cuadrante'
-import { normalizar } from './censo'
+import { normalizar, activos } from './censo'
 
 // -------------------------------------------------------------
 //  CREACION
@@ -367,11 +367,12 @@ export function letrasTurno(cuantos, pieza = 'trono') {
 
 // Costaleros que pueden ir en el TRONO de esta procesion:
 // apuntados al dia, y que NO esten marcados como "solo cruz".
+// Los de baja nunca son candidatos
 export function candidatosTrono(censo, tipo) {
   const info = TIPOS_PROCESION[tipo]
   if (!info) return []
 
-  return censo.filter((c) => {
+  return activos(censo).filter((c) => {
     if (info.campoCenso && !c[info.campoCenso]) return false
     if (info.campoCruz && c[info.campoCruz]) return false   // los de cruz, fuera
     return true
@@ -379,9 +380,10 @@ export function candidatosTrono(censo, tipo) {
 }
 
 // Costaleros que pueden ir en la CRUZ: solo los marcados para ella.
-export function candidatosCruz(censo, tipo) {
+export function candidatosCruz(todos, tipo) {
   const info = TIPOS_PROCESION[tipo]
   if (!info) return []
+  const censo = activos(todos)
   if (!info.campoCruz) {
     // En las extraordinarias no hay marca de cruz: vale cualquiera
     return info.campoCenso ? censo.filter((c) => c[info.campoCenso]) : [...censo]
@@ -401,7 +403,7 @@ export function candidatosRellenarCruz(censo, tipo, { yaEnCruz, enTrono }) {
   const titulares = candidatosCruz(censo, tipo)
     .filter((c) => !yaEnCruz.has(c.id))
 
-  const sueltos = censo.filter((c) => {
+  const sueltos = activos(censo).filter((c) => {
     if (info.campoCenso && !c[info.campoCenso]) return false   // no sale ese dia
     if (info.campoCruz && c[info.campoCruz]) return false       // ya contado arriba
     if (enTrono.has(c.id)) return false                         // esta en el trono

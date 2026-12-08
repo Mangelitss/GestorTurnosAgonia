@@ -26,6 +26,7 @@ import {
   claveDeCodigo, problemaCodigo, normalizarCodigo, construirPortal,
   tamanoAproximado, TAMANO_MAXIMO,
 } from './portal'
+import { procesionAlDia } from './alDia'
 
 const REF_CONFIG = () => doc(db, COL.CONFIG, 'portal')
 const refPortal = (clave) => doc(db, COL.PORTAL, clave)
@@ -68,9 +69,16 @@ async function leerTodo(col) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
 }
 
+// Los nombres salen como estan hoy en el censo (por el ID de cada uno).
+// De la ficha solo se usa el nombre: construirPortal quita todo lo demas.
 async function leerPublicados() {
-  const procesiones = await leerTodo(COL.PROCESIONES)
-  return { procesiones: procesiones.filter((p) => p.publicado) }
+  const [procesiones, censo] = await Promise.all([leerTodo(COL.PROCESIONES), leerTodo(COL.COSTALEROS)])
+  const porId = Object.fromEntries(censo.map((c) => [c.id, c]))
+  return {
+    procesiones: procesiones
+      .filter((p) => p.publicado)
+      .map((p) => procesionAlDia(p, porId).datos),
+  }
 }
 
 // -------------------------------------------------------------
