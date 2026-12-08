@@ -214,12 +214,14 @@ export default function App() {
 function Cabecera({ compacta }) {
   if (compacta) {
     return (
-      <header className="mx-auto mb-3 flex h-12 max-w-xl items-center justify-center gap-2.5 text-oro-pale">
+      <header className="mx-auto mb-3 flex min-h-12 max-w-xl items-center justify-center gap-2.5 py-1 text-oro-pale">
         <img src="/escudo.png" alt="" width="26" height="28"
-             className="h-7 w-auto shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" />
-        <h1 className="truncate font-titulo text-[14px] font-semibold uppercase tracking-[0.08em]
+             className="h-8 w-auto shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]" />
+        {/* El nombre entero, en dos lineas: nunca se corta con «…» */}
+        <h1 className="min-w-0 text-left font-titulo font-semibold uppercase leading-tight
                        [text-shadow:0_1px_6px_rgba(0,0,0,0.9)]">
-          Tercio del Cristo de la Agonía y María Magdalena
+          <span className="block text-[14px] tracking-[0.08em]">Tercio del Cristo de la Agonía</span>
+          <span className="block text-[12px] tracking-[0.12em] text-oro-suave">y María Magdalena</span>
         </h1>
       </header>
     )
