@@ -361,6 +361,17 @@ export function letrasTurno(cuantos, pieza = 'trono') {
   return etiquetasTurno(cuantos, pieza)
 }
 
+// Turnos que se pueden elegir en un tramo: los que hay de verdad en
+// la pestaña Turnos. Si aun no hay cuadrante, los previstos.
+export function turnosDisponibles(procesion, pieza = 'trono') {
+  const cuadrante = pieza === 'cruz' ? procesion?.cuadrante_cruz : procesion?.cuadrante_trono
+  if (Array.isArray(cuadrante) && cuadrante.length) {
+    return cuadrante.map((t) => String(t.id))
+  }
+  const previstos = pieza === 'cruz' ? procesion?.turnos_cruz : procesion?.turnos_trono
+  return letrasTurno(previstos || 0, pieza)
+}
+
 // -------------------------------------------------------------
 //  FILTRADO DEL CENSO SEGUN EL TIPO
 // -------------------------------------------------------------

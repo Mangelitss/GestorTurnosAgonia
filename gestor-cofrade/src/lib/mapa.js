@@ -196,6 +196,13 @@ export function colorTurno(etiqueta) {
   return i === null || i < 0 ? '#94a3b8' : COLORES_TURNO[i % COLORES_TURNO.length]
 }
 
+// Color de un tramo: el que le haya puesto el cuadrillero o, si no,
+// el de su turno de trono
+export const esColor = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)
+export function colorTramo(tramo) {
+  return esColor(tramo?.color) ? tramo.color : colorTurno(tramo?.turno_trono)
+}
+
 // -------------------------------------------------------------
 //  ESTILO DEL MAPA
 // -------------------------------------------------------------

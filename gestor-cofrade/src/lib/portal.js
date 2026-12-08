@@ -200,6 +200,7 @@ export function instantaneaProcesion(p) {
       orden: t.orden ?? 0,
       turno_trono: t.turno_trono || null,
       turno_cruz: p.lleva_cruz ? t.turno_cruz || null : null,
+      color: /^#[0-9a-f]{6}$/i.test(t.color || '') ? t.color : null,
       texto: textoLimpio(t.texto),
       // Punto de la ruta (0..1) donde acaba el tramo: lo usa la vista 3D
       fin_ruta: typeof t.fin_ruta === 'number' ? t.fin_ruta : null,

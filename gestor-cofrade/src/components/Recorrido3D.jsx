@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { crearRecorrido3D } from '../lib/recorrido3d'
-import { crearRuta, rangosTramos, colorTurno } from '../lib/mapa'
+import { crearRuta, rangosTramos, colorTramo } from '../lib/mapa'
 import { FASES } from '../lib/constantes'
 import Icono from './Icono'
 
@@ -33,6 +33,7 @@ export function paradasDeTramos(coords, tramos) {
       desde: t.desde, hasta: t.hasta,
       turno_trono: t.turno_trono, turno_cruz: t.turno_cruz,
       texto: t.texto,
+      color: colorTramo(t),
     }
   })
   paradas.push({ d: ruta.longitud, pausa: PAUSA_EXTREMOS, tipo: 'Recogida', titulo: 'Fin del recorrido' })
@@ -212,7 +213,7 @@ export default function Recorrido3D({ abierto, onCerrar, coords, tramos, titulo,
                 {(tarjeta.turno_trono || (llevaCruz && tarjeta.turno_cruz)) && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {tarjeta.turno_trono && (
-                      <span className="turno text-white" style={{ background: colorTurno(tarjeta.turno_trono) }}>
+                      <span className="turno text-white" style={{ background: tarjeta.color }}>
                         Trono · Turno {tarjeta.turno_trono}
                       </span>
                     )}
